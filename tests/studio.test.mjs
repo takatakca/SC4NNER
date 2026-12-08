@@ -460,3 +460,89 @@ test("studio libre : mode libre, fond, sauvegarde des positions, relecture et PD
   assert.ok(d.querySelector('#preview svg rect[fill="#102030"]'));
   dom.window.close();
 });
+
+test("panneau Connaissances : références avec source, rien dans l'étiquette", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { createServer } = await import("node:http");
+  // Faux catalogue public : une référence valide, une hors provenance.
+  let lastUrl = "";
+  const upstream = createServer((req, res) => {
+    lastUrl = req.url || "";
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        total: 2,
+        results: [
+          {
+            title: "Guide code-barres",
+            section: "guides",
+            excerpt: "<b>pas du HTML</b>",
+            source_url:
+              "https://github.com/takatakca/knowledgeAI/blob/main/guides/x.md",
+          },
+          {
+            title: "Hors provenance",
+            source_url: "https://exemple.test/x",
+          },
+        ],
+      }),
+    );
+  });
+  await new Promise((r) => upstream.listen(0, "127.0.0.1", r));
+  const env = {
+    ...fixture(),
+    KNOWLEDGE_AI_API_URL: `http://127.0.0.1:${upstream.address().port}`,
+  };
+  const cookie = `__Host-label_session=${env.mintSession("qa-know")}`;
+  const dom = new JSDOM(
+    readFileSync(new URL("../index.html", import.meta.url), "utf8"),
+    { url: "https://labels.test", runScripts: "outside-only" },
+  );
+  const w = dom.window,
+    d = w.document;
+  w.TextEncoder = TextEncoder;
+  w.TextDecoder = TextDecoder;
+  w.fetch = (path, opts = {}) =>
+    worker.fetch(
+      new Request("https://labels.test" + path, {
+        ...opts,
+        headers: {
+          ...opts.headers,
+          Origin: "https://labels.test",
+          "oai-authenticated-user-id": "qa-know",
+          Cookie: cookie,
+        },
+      }),
+      env,
+    );
+  w.eval(readFileSync(new URL("../dist/client.js", import.meta.url), "utf8"));
+  const wait = async (fn) => {
+    for (let i = 0; i < 300; i++) {
+      if (fn()) return;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw Error("UI condition timed out");
+  };
+  await wait(() => !d.querySelector("#app").hidden);
+  assert.ok(d.querySelector("#knowledge summary"), "panneau visible");
+  const before = d.querySelector("#brand").value;
+  d.querySelector("#knowledge-q").value = "code-barres";
+  d.querySelector("#knowledge-form").dispatchEvent(
+    new w.Event("submit", { cancelable: true }),
+  );
+  await wait(() => d.querySelectorAll("#knowledge-results li").length > 0);
+  const items = d.querySelectorAll("#knowledge-results li");
+  assert.equal(items.length, 1, "la source étrangère est écartée");
+  const link = items[0].querySelector("a");
+  assert.equal(link.textContent, "Guide code-barres");
+  assert.match(link.href, /^https:\/\/github\.com\/takatakca\/knowledgeAI\//);
+  assert.equal(link.rel, "noopener noreferrer");
+  // L'extrait est du texte, jamais du HTML interprété.
+  assert.equal(items[0].querySelector("b"), null);
+  assert.match(items[0].textContent, /<b>pas du HTML<\/b>/);
+  assert.match(lastUrl, /q=code-barres/);
+  // Aucun champ d'étiquette n'a bougé.
+  assert.equal(d.querySelector("#brand").value, before);
+  dom.window.close();
+  await new Promise((r) => upstream.close(r));
+});

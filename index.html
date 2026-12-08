@@ -687,6 +687,26 @@ MIELAISSA.CA</textarea
               /></label>
               <p id="scan-result" role="status"></p>
             </details>
+            <details id="knowledge">
+              <summary>Connaissances TAKATAK / TAKATAK knowledge</summary>
+              <p class="muted">
+                Références publiques du catalogue TAKATAK, avec leur source.
+                Elles ne remplissent aucun champ de l’étiquette et ne
+                certifient rien.
+              </p>
+              <form id="knowledge-form">
+                <label
+                  >Rechercher<input
+                    id="knowledge-q"
+                    maxlength="80"
+                    autocomplete="off"
+                    placeholder="ex. code-barres, miel, inventaire"
+                /></label>
+                <button id="knowledge-search" type="submit">Chercher</button>
+              </form>
+              <p id="knowledge-status" role="status"></p>
+              <ul id="knowledge-results"></ul>
+            </details>
             <footer>
               Le numéro GS1 doit être référencé par chaque détaillant.
               Vérifiez l’étiquette imprimée, à taille réelle et sur le vrai

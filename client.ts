@@ -1085,6 +1085,72 @@ window.addEventListener("pointerup", (evt) => {
   renderElProps();
   void preview();
 });
+// Panneau « Connaissances » (issue #5) : affiche telles quelles les
+// références publiques renvoyées par GET /api/knowledge (titre, extrait,
+// lien source). Rien n'est recopié dans l'étiquette ; un échec ou une
+// liste vide ne bloque jamais le studio.
+type KnowledgeResult = {
+  title: string;
+  section: string;
+  excerpt: string;
+  source_url: string;
+};
+const KNOWLEDGE_SOURCE = "https://github.com/takatakca/knowledgeAI/";
+($("knowledge-form") as unknown as HTMLFormElement).onsubmit = async (evt) => {
+  evt.preventDefault();
+  const q = $("knowledge-q").value.trim().slice(0, 80);
+  const list = $("knowledge-results");
+  const status = $("knowledge-status");
+  list.replaceChildren();
+  if (!q) {
+    status.textContent = "Tapez un mot à rechercher.";
+    return;
+  }
+  status.textContent = "Recherche…";
+  try {
+    const data = await api<{
+      ok: boolean;
+      total: number;
+      results: KnowledgeResult[];
+    }>("knowledge?q=" + encodeURIComponent(q) + "&limit=5");
+    const results = (Array.isArray(data.results) ? data.results : []).filter(
+      (r) =>
+        typeof r.source_url === "string" &&
+        r.source_url.startsWith(KNOWLEDGE_SOURCE),
+    );
+    if (!data.ok) {
+      status.textContent =
+        "Le catalogue de connaissances ne répond pas pour l’instant.";
+      return;
+    }
+    status.textContent = results.length
+      ? `${results.length} référence(s) trouvée(s).`
+      : "Aucune référence trouvée pour cette recherche.";
+    for (const r of results) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = r.source_url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = r.title || r.source_url;
+      li.append(a);
+      if (r.section) {
+        const tag = document.createElement("span");
+        tag.className = "muted";
+        tag.textContent = ` · ${r.section}`;
+        li.append(tag);
+      }
+      if (r.excerpt) {
+        const p = document.createElement("p");
+        p.textContent = r.excerpt;
+        li.append(p);
+      }
+      list.append(li);
+    }
+  } catch (e) {
+    status.textContent = errorMessage(e);
+  }
+};
 configToForm();
 const authMessages: Record<string, string> = {
   invalid:
