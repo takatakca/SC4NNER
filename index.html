@@ -589,6 +589,42 @@ MIELAISSA.CA</textarea
                   maxlength="600"
                 ></textarea>
               </label>
+              <details id="nutrition-facts">
+                <summary>Tableau nutritif généré (valeurs saisies)</summary>
+                <p class="muted">
+                  Saisissez les valeurs de votre fiche nutritionnelle. Le
+                  studio les met en forme en bilingue, telles quelles :
+                  aucun calcul, aucun arrondi, rien d’inventé ; un champ vide
+                  reste vide. Posez ensuite le tableau avec « Tableau
+                  nutritif » en mode libre. Format, arrondis et dimensions
+                  sont à faire vérifier avant la vente.
+                </p>
+                <div class="row nf-grid">
+                  <label>Portion (français), ex. 1 c. à soupe (21 g)<input id="nf-servingFr" data-nf="servingFr" maxlength="60" /></label>
+                  <label>Portion (anglais), ex. 1 tbsp (21 g)<input id="nf-servingEn" data-nf="servingEn" maxlength="60" /></label>
+                  <label>Calories<input id="nf-calories" data-nf="calories" inputmode="decimal" maxlength="8" /></label>
+                  <label>Lipides (g)<input id="nf-fat" data-nf="fat" inputmode="decimal" maxlength="8" /></label>
+                  <label>Lipides (% VQ)<input id="nf-fatDv" data-nf="fatDv" inputmode="decimal" maxlength="8" /></label>
+                  <label>Saturés (g)<input id="nf-saturated" data-nf="saturated" inputmode="decimal" maxlength="8" /></label>
+                  <label>Trans (g)<input id="nf-trans" data-nf="trans" inputmode="decimal" maxlength="8" /></label>
+                  <label>Saturés + trans (% VQ)<input id="nf-saturatedTransDv" data-nf="saturatedTransDv" inputmode="decimal" maxlength="8" /></label>
+                  <label>Glucides (g)<input id="nf-carbohydrate" data-nf="carbohydrate" inputmode="decimal" maxlength="8" /></label>
+                  <label>Fibres (g)<input id="nf-fibre" data-nf="fibre" inputmode="decimal" maxlength="8" /></label>
+                  <label>Fibres (% VQ)<input id="nf-fibreDv" data-nf="fibreDv" inputmode="decimal" maxlength="8" /></label>
+                  <label>Sucres (g)<input id="nf-sugars" data-nf="sugars" inputmode="decimal" maxlength="8" /></label>
+                  <label>Sucres (% VQ)<input id="nf-sugarsDv" data-nf="sugarsDv" inputmode="decimal" maxlength="8" /></label>
+                  <label>Protéines (g)<input id="nf-protein" data-nf="protein" inputmode="decimal" maxlength="8" /></label>
+                  <label>Cholestérol (mg)<input id="nf-cholesterol" data-nf="cholesterol" inputmode="decimal" maxlength="8" /></label>
+                  <label>Sodium (mg)<input id="nf-sodium" data-nf="sodium" inputmode="decimal" maxlength="8" /></label>
+                  <label>Sodium (% VQ)<input id="nf-sodiumDv" data-nf="sodiumDv" inputmode="decimal" maxlength="8" /></label>
+                  <label>Potassium (mg)<input id="nf-potassium" data-nf="potassium" inputmode="decimal" maxlength="8" /></label>
+                  <label>Potassium (% VQ)<input id="nf-potassiumDv" data-nf="potassiumDv" inputmode="decimal" maxlength="8" /></label>
+                  <label>Calcium (mg)<input id="nf-calcium" data-nf="calcium" inputmode="decimal" maxlength="8" /></label>
+                  <label>Calcium (% VQ)<input id="nf-calciumDv" data-nf="calciumDv" inputmode="decimal" maxlength="8" /></label>
+                  <label>Fer (mg)<input id="nf-iron" data-nf="iron" inputmode="decimal" maxlength="8" /></label>
+                  <label>Fer (% VQ)<input id="nf-ironDv" data-nf="ironDv" inputmode="decimal" maxlength="8" /></label>
+                </div>
+              </details>
               <div id="quebec"></div>
               <label class="check"
                 ><input id="textReviewed" type="checkbox" />J’ai vérifié les
@@ -658,6 +694,8 @@ MIELAISSA.CA</textarea
                   ><button id="add-logo" type="button">Logo</button
                   ><button id="add-nutrition" type="button">
                     Affiche nutritive</button
+                  ><button id="add-nutrition-table" type="button">
+                    Tableau nutritif</button
                   ><button id="add-barcode" type="button">
                     Code-barres (numéro GS1)</button
                   ><label class="file-btn"

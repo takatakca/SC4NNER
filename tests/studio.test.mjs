@@ -546,3 +546,114 @@ test("panneau Connaissances : références avec source, rien dans l'étiquette",
   dom.window.close();
   await new Promise((r) => upstream.close(r));
 });
+
+test("studio : tableau nutritif généré saisi, posé, sauvegardé, relu et imprimé", async () => {
+  const { JSDOM } = await import("jsdom");
+  const env = fixture();
+  let cookie = `__Host-label_session=${env.mintSession("qa-nf")}`,
+    download;
+  const create = () => {
+    const dom = new JSDOM(
+      readFileSync(new URL("../index.html", import.meta.url), "utf8"),
+      { url: "https://labels.test", runScripts: "outside-only" },
+    );
+    const w = dom.window;
+    w.TextEncoder = TextEncoder;
+    w.TextDecoder = TextDecoder;
+    w.Blob = Blob;
+    w.URL.createObjectURL = (b) => {
+      download = b;
+      return "blob:qa";
+    };
+    w.URL.revokeObjectURL = () => {};
+    w.HTMLAnchorElement.prototype.click = function () {};
+    w.fetch = async (path, opts = {}) => {
+      const res = await worker.fetch(
+        new Request("https://labels.test" + path, {
+          ...opts,
+          headers: {
+            ...opts.headers,
+            Origin: "https://labels.test",
+            "oai-authenticated-user-id": "qa-nf",
+            Cookie: cookie,
+          },
+        }),
+        env,
+      );
+      if (res.headers.has("Set-Cookie"))
+        cookie = res.headers.get("Set-Cookie").split(";")[0];
+      return res;
+    };
+    w.eval(readFileSync(new URL("../dist/client.js", import.meta.url), "utf8"));
+    return dom;
+  };
+  const wait = async (fn) => {
+    for (let i = 0; i < 300; i++) {
+      if (fn()) return;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw Error("UI condition timed out");
+  };
+  let dom = create(),
+    w = dom.window,
+    d = w.document;
+  await wait(
+    () => !d.querySelector("#app").hidden && d.querySelector("#preview svg"),
+  );
+  const type = (id, value) => {
+    const el = d.querySelector("#" + id);
+    el.value = value;
+    el.dispatchEvent(new w.Event("input", { bubbles: true }));
+  };
+  type("nf-servingFr", "1 c. à soupe (21 g)");
+  type("nf-servingEn", "1 tbsp (21 g)");
+  type("nf-calories", "60");
+  type("nf-sugars", "17");
+  type("nf-sugarsDv", "17");
+  d.querySelector("#free-mode").click();
+  await wait(() => !d.querySelector("#free-tools").hidden);
+  d.querySelector("#add-nutrition-table").click();
+  await wait(() =>
+    [...d.querySelectorAll("#preview svg text")].some(
+      (t) => t.textContent === "Nutrition Facts",
+    ),
+  );
+  assert.ok(d.querySelector("#nutrition-facts").open);
+  const texts = () =>
+    [...d.querySelectorAll("#preview svg text")].map((t) => t.textContent);
+  assert.ok(texts().includes("Calories 60"));
+  assert.ok(texts().includes("17 g"));
+  // Aucune quantité inventée pour les champs laissés vides.
+  assert.ok(!texts().some((t) => / g$/.test(t) && t !== "17 g"));
+  d.querySelector("#save").click();
+  await wait(() =>
+    d.querySelector("#messages").textContent.includes("sauvegardée"),
+  );
+  const { labels } = await (await w.fetch("/api/labels")).json();
+  const saved = labels[0].payload.config;
+  assert.equal(saved.nutritionFacts.sugars, "17");
+  assert.equal(saved.nutritionFacts.fat, "");
+  assert.ok(saved.elements.some((e) => e.kind === "nutritionTable"));
+  d.querySelector("#pdf").click();
+  await wait(() => !!download);
+  assert.equal((await download.text()).slice(0, 4), "%PDF");
+  dom.window.close();
+  dom = create();
+  w = dom.window;
+  d = w.document;
+  await wait(
+    () =>
+      !d.querySelector("#app").hidden &&
+      d.querySelector("#saved").options.length === 2,
+  );
+  d.querySelector("#saved").selectedIndex = 1;
+  d.querySelector("#saved").dispatchEvent(new w.Event("change"));
+  await wait(() => d.querySelector("#nf-sugars").value === "17");
+  assert.equal(d.querySelector("#nf-servingEn").value, "1 tbsp (21 g)");
+  await wait(() =>
+    [...d.querySelectorAll("#preview svg text")].some(
+      (t) => t.textContent === "Nutrition Facts",
+    ),
+  );
+  dom.window.close();
+});

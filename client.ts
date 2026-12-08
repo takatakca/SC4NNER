@@ -15,6 +15,7 @@ import {
 import { upcA } from "./src/barcodes";
 import { labelPdf } from "./src/label-pdf";
 import { quebecRequirements } from "./src/quebec-requirements";
+import { NUTRITION_FACT_KEYS } from "./src/nutrition-facts";
 const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
 type SavedLabel = {
   id: string;
@@ -160,6 +161,9 @@ function formToConfig() {
           ? Number(el.value)
           : el.value;
   }
+  // Valeurs du tableau nutritif généré : copiées telles quelles.
+  for (const k of NUTRITION_FACT_KEYS)
+    config.nutritionFacts[k] = $(`nf-${k}`).value;
   for (const r of quebecRequirements) {
     config.quebec.items[r.key] = {
       status: $(`review-${r.key}`).value as
@@ -184,6 +188,8 @@ function configToForm() {
         (config as unknown as Record<string, unknown>)[f] ?? "",
       );
   }
+  for (const k of NUTRITION_FACT_KEYS)
+    $(`nf-${k}`).value = config.nutritionFacts?.[k] ?? "";
   $("bestBefore").disabled = config.noBestBefore;
   renderLogo();
   renderReviews();
@@ -634,6 +640,7 @@ const KIND_NAMES: Record<PlacedElement["kind"], string> = {
   barcodeImage: "Code-barres / QR en image",
   image: "Image",
   text: "Texte",
+  nutritionTable: "Tableau nutritif généré",
 };
 const clampMm = (v: number, min: number, max: number) =>
   Math.round(Math.min(max, Math.max(min, v)) * 10) / 10;
@@ -801,7 +808,11 @@ function renderElProps() {
     </div>
     <div class="row">
       <label>Largeur (mm)<input id="el-w" type="number" step="1" min="8" value="${el.widthMm}"></label>
-      <label>Rotation<button id="el-rotate" type="button" style="margin-top:6px">Tourner (actuel : ${el.rotation}°)</button></label>
+      ${
+        el.kind === "nutritionTable"
+          ? `<p class="muted" style="margin:6px 0 0">Le tableau reste droit. Ses valeurs se saisissent dans « Mentions alimentaires › Tableau nutritif généré ».</p>`
+          : `<label>Rotation<button id="el-rotate" type="button" style="margin-top:6px">Tourner (actuel : ${el.rotation}°)</button></label>`
+      }
     </div>
     ${
       el.kind === "text"
@@ -958,6 +969,22 @@ $("add-nutrition").onclick = () => {
     y: 8,
     widthMm: config.nutritionWidthMm,
   });
+};
+$("add-nutrition-table").onclick = () => {
+  addElement({
+    ...blankElement("nutritionTable"),
+    x: 4,
+    y: 4,
+    widthMm: 50,
+  });
+  const details = document.getElementById("nutrition-facts") as
+    | HTMLDetailsElement
+    | null;
+  if (details) {
+    details.open = true;
+    const parent = details.parentElement?.closest("details");
+    if (parent) parent.open = true;
+  }
 };
 $("add-barcode").onclick = () =>
   addElement({

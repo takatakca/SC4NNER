@@ -191,3 +191,83 @@ test("rotation : l'ancre PDF garde le centre de l'objet", () => {
   const a90 = rotatedAnchor(100, 50, 40, 20, 90);
   assert.ok(Math.abs(a90.x - 90) < 1e-9 && Math.abs(a90.y - 70) < 1e-9);
 });
+
+test("tableau nutritif généré : valeurs saisies telles quelles, vide reste vide, vectoriel au PDF", async () => {
+  const {
+    nutritionFactsInput,
+    nutritionRows,
+    hasNutritionValues,
+    emptyNutritionFacts,
+  } = await import("../dist/engine/nutrition-facts.js");
+  // Rien n'est inventé : sans saisie, aucune quantité ni aucun %.
+  const empty = emptyNutritionFacts();
+  assert.equal(hasNutritionValues(empty), false);
+  for (const row of nutritionRows(empty))
+    if (row.kind === "nutrient") {
+      assert.equal(row.amount, "");
+      assert.equal(row.dv, "");
+    }
+  // Saisie : copiée telle quelle avec son unité, virgule française.
+  const facts = nutritionFactsInput({
+    servingFr: "1 c. à soupe (21 g)",
+    servingEn: "1 tbsp (21 g)",
+    calories: "60",
+    sugars: "17",
+    sugarsDv: "17",
+    sodium: "0",
+    iron: "0.1",
+  });
+  assert.equal(hasNutritionValues(facts), true);
+  const rows = nutritionRows(facts).filter((r) => r.kind === "nutrient");
+  const by = (label) => rows.find((r) => r.label === label);
+  assert.equal(by("Sucres / Sugars").amount, "17 g");
+  assert.equal(by("Sucres / Sugars").dv, "17 %");
+  assert.equal(by("Fer / Iron").amount, "0,1 mg");
+  assert.equal(by("Lipides / Fat").amount, "", "non saisi = vide");
+  assert.equal(by("Lipides / Fat").dv, "", "aucun % calculé");
+  // Une valeur qui n'est pas un nombre est refusée, jamais devinée.
+  assert.throws(() => nutritionFactsInput({ sugars: "beaucoup" }));
+  assert.throws(() => nutritionFactsInput({ servingFr: 12 }));
+  // Ancien modèle sans tableau : valeurs vides par défaut.
+  assert.equal(labelConfigInput(defaultLabelConfig()).nutritionFacts.sugars, "");
+
+  // Élément posé : traits et textes vectoriels dans sa boîte, toujours droit.
+  const config = labelConfigInput({
+    ...defaultLabelConfig("MIEL AISSA"),
+    nutritionFacts: facts,
+    elements: [
+      {
+        id: "nf-1",
+        kind: "nutritionTable",
+        x: 6,
+        y: 4,
+        widthMm: 50,
+        rotation: 90,
+      },
+    ],
+  });
+  const scene = await buildLabelScene(product, config);
+  const box = scene.boxes.find((b) => b.id === "nf-1");
+  assert.ok(box);
+  assert.equal(box.rotation, 0);
+  assert.equal(box.width, 50);
+  assert.ok(box.height > 30 && box.height < scene.height + 40);
+  const mine = scene.elements.filter((e) => e.id === "nf-1");
+  const texts = mine.filter((e) => e.kind === "text").map((e) => e.text);
+  assert.ok(texts.includes("Valeur nutritive"));
+  assert.ok(texts.includes("Nutrition Facts"));
+  assert.ok(texts.includes("Calories 60"));
+  assert.ok(texts.includes("17 g"));
+  assert.ok(texts.includes("17 %"));
+  assert.ok(texts.some((t) => t.startsWith("Pour 1 c. à soupe (21 g)")));
+  assert.ok(!texts.some((t) => /undefined|NaN/.test(t)));
+  for (const e of mine) {
+    assert.ok(e.x >= box.x - 0.01 && e.y >= box.y - 3.5);
+    if (e.kind === "rect") {
+      assert.ok(e.x + e.width <= box.x + box.width + 0.01);
+      assert.ok(e.y + e.height <= box.y + box.height + 0.01);
+    }
+  }
+  const pdf = await labelPdf(scene, "roll", 1);
+  assert.equal(new TextDecoder().decode(pdf.slice(0, 4)), "%PDF");
+});
