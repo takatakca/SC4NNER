@@ -10,7 +10,8 @@ TAKATAK-V1 reste le tableau de bord maître unique pour l'inscription,
 l'identité, les abonnements, les droits et la facturation. SC4NNER est
 une expérience déployée séparément. Il ne possède jamais l'identité d'un
 client et ne prend jamais un paiement. L'inscription se fait sur
-takatak.ca (mobile + code SMS) ; SC4NNER ne crée aucun compte et ne
+takatak.ca (code envoyé par courriel ou Google, constaté en direct le
+2026-12-09 ; à l'origine : mobile + code SMS) ; SC4NNER ne crée aucun compte et ne
 tient aucun annuaire d'utilisateurs.
 
 ## Routes dans V1 (à créer, copie du pont BEH4VIOR, PR #285)
