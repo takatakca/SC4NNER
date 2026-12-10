@@ -460,3 +460,200 @@ test("studio libre : mode libre, fond, sauvegarde des positions, relecture et PD
   assert.ok(d.querySelector('#preview svg rect[fill="#102030"]'));
   dom.window.close();
 });
+
+test("panneau Connaissances : références avec source, rien dans l'étiquette", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { createServer } = await import("node:http");
+  // Faux catalogue public : une référence valide, une hors provenance.
+  let lastUrl = "";
+  const upstream = createServer((req, res) => {
+    lastUrl = req.url || "";
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        total: 2,
+        results: [
+          {
+            title: "Guide code-barres",
+            section: "guides",
+            excerpt: "<b>pas du HTML</b>",
+            source_url:
+              "https://github.com/takatakca/knowledgeAI/blob/main/guides/x.md",
+          },
+          {
+            title: "Hors provenance",
+            source_url: "https://exemple.test/x",
+          },
+        ],
+      }),
+    );
+  });
+  await new Promise((r) => upstream.listen(0, "127.0.0.1", r));
+  const env = {
+    ...fixture(),
+    KNOWLEDGE_AI_API_URL: `http://127.0.0.1:${upstream.address().port}`,
+  };
+  const cookie = `__Host-label_session=${env.mintSession("qa-know")}`;
+  const dom = new JSDOM(
+    readFileSync(new URL("../index.html", import.meta.url), "utf8"),
+    { url: "https://labels.test", runScripts: "outside-only" },
+  );
+  const w = dom.window,
+    d = w.document;
+  w.TextEncoder = TextEncoder;
+  w.TextDecoder = TextDecoder;
+  w.fetch = (path, opts = {}) =>
+    worker.fetch(
+      new Request("https://labels.test" + path, {
+        ...opts,
+        headers: {
+          ...opts.headers,
+          Origin: "https://labels.test",
+          "oai-authenticated-user-id": "qa-know",
+          Cookie: cookie,
+        },
+      }),
+      env,
+    );
+  w.eval(readFileSync(new URL("../dist/client.js", import.meta.url), "utf8"));
+  const wait = async (fn) => {
+    for (let i = 0; i < 300; i++) {
+      if (fn()) return;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw Error("UI condition timed out");
+  };
+  await wait(() => !d.querySelector("#app").hidden);
+  assert.ok(d.querySelector("#knowledge summary"), "panneau visible");
+  const before = d.querySelector("#brand").value;
+  d.querySelector("#knowledge-q").value = "code-barres";
+  d.querySelector("#knowledge-form").dispatchEvent(
+    new w.Event("submit", { cancelable: true }),
+  );
+  await wait(() => d.querySelectorAll("#knowledge-results li").length > 0);
+  const items = d.querySelectorAll("#knowledge-results li");
+  assert.equal(items.length, 1, "la source étrangère est écartée");
+  const link = items[0].querySelector("a");
+  assert.equal(link.textContent, "Guide code-barres");
+  assert.match(link.href, /^https:\/\/github\.com\/takatakca\/knowledgeAI\//);
+  assert.equal(link.rel, "noopener noreferrer");
+  // L'extrait est du texte, jamais du HTML interprété.
+  assert.equal(items[0].querySelector("b"), null);
+  assert.match(items[0].textContent, /<b>pas du HTML<\/b>/);
+  assert.match(lastUrl, /q=code-barres/);
+  // Aucun champ d'étiquette n'a bougé.
+  assert.equal(d.querySelector("#brand").value, before);
+  dom.window.close();
+  await new Promise((r) => upstream.close(r));
+});
+
+test("studio : tableau nutritif généré saisi, posé, sauvegardé, relu et imprimé", async () => {
+  const { JSDOM } = await import("jsdom");
+  const env = fixture();
+  let cookie = `__Host-label_session=${env.mintSession("qa-nf")}`,
+    download;
+  const create = () => {
+    const dom = new JSDOM(
+      readFileSync(new URL("../index.html", import.meta.url), "utf8"),
+      { url: "https://labels.test", runScripts: "outside-only" },
+    );
+    const w = dom.window;
+    w.TextEncoder = TextEncoder;
+    w.TextDecoder = TextDecoder;
+    w.Blob = Blob;
+    w.URL.createObjectURL = (b) => {
+      download = b;
+      return "blob:qa";
+    };
+    w.URL.revokeObjectURL = () => {};
+    w.HTMLAnchorElement.prototype.click = function () {};
+    w.fetch = async (path, opts = {}) => {
+      const res = await worker.fetch(
+        new Request("https://labels.test" + path, {
+          ...opts,
+          headers: {
+            ...opts.headers,
+            Origin: "https://labels.test",
+            "oai-authenticated-user-id": "qa-nf",
+            Cookie: cookie,
+          },
+        }),
+        env,
+      );
+      if (res.headers.has("Set-Cookie"))
+        cookie = res.headers.get("Set-Cookie").split(";")[0];
+      return res;
+    };
+    w.eval(readFileSync(new URL("../dist/client.js", import.meta.url), "utf8"));
+    return dom;
+  };
+  const wait = async (fn) => {
+    for (let i = 0; i < 300; i++) {
+      if (fn()) return;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw Error("UI condition timed out");
+  };
+  let dom = create(),
+    w = dom.window,
+    d = w.document;
+  await wait(
+    () => !d.querySelector("#app").hidden && d.querySelector("#preview svg"),
+  );
+  const type = (id, value) => {
+    const el = d.querySelector("#" + id);
+    el.value = value;
+    el.dispatchEvent(new w.Event("input", { bubbles: true }));
+  };
+  type("nf-servingFr", "1 c. à soupe (21 g)");
+  type("nf-servingEn", "1 tbsp (21 g)");
+  type("nf-calories", "60");
+  type("nf-sugars", "17");
+  type("nf-sugarsDv", "17");
+  d.querySelector("#free-mode").click();
+  await wait(() => !d.querySelector("#free-tools").hidden);
+  d.querySelector("#add-nutrition-table").click();
+  await wait(() =>
+    [...d.querySelectorAll("#preview svg text")].some(
+      (t) => t.textContent === "Nutrition Facts",
+    ),
+  );
+  assert.ok(d.querySelector("#nutrition-facts").open);
+  const texts = () =>
+    [...d.querySelectorAll("#preview svg text")].map((t) => t.textContent);
+  assert.ok(texts().includes("Calories 60"));
+  assert.ok(texts().includes("17 g"));
+  // Aucune quantité inventée pour les champs laissés vides.
+  assert.ok(!texts().some((t) => / g$/.test(t) && t !== "17 g"));
+  d.querySelector("#save").click();
+  await wait(() =>
+    d.querySelector("#messages").textContent.includes("sauvegardée"),
+  );
+  const { labels } = await (await w.fetch("/api/labels")).json();
+  const saved = labels[0].payload.config;
+  assert.equal(saved.nutritionFacts.sugars, "17");
+  assert.equal(saved.nutritionFacts.fat, "");
+  assert.ok(saved.elements.some((e) => e.kind === "nutritionTable"));
+  d.querySelector("#pdf").click();
+  await wait(() => !!download);
+  assert.equal((await download.text()).slice(0, 4), "%PDF");
+  dom.window.close();
+  dom = create();
+  w = dom.window;
+  d = w.document;
+  await wait(
+    () =>
+      !d.querySelector("#app").hidden &&
+      d.querySelector("#saved").options.length === 2,
+  );
+  d.querySelector("#saved").selectedIndex = 1;
+  d.querySelector("#saved").dispatchEvent(new w.Event("change"));
+  await wait(() => d.querySelector("#nf-sugars").value === "17");
+  assert.equal(d.querySelector("#nf-servingEn").value, "1 tbsp (21 g)");
+  await wait(() =>
+    [...d.querySelectorAll("#preview svg text")].some(
+      (t) => t.textContent === "Nutrition Facts",
+    ),
+  );
+  dom.window.close();
+});

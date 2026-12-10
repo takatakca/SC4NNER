@@ -1,5 +1,11 @@
 import { ServiceError } from "./service-error";
 import {
+  emptyNutritionFacts,
+  hasNutritionValues,
+  nutritionFactsInput,
+  type NutritionFacts,
+} from "./nutrition-facts";
+import {
   defaultQuebecReview,
   hasMetricHoneyMass,
   quebecReviewInput,
@@ -49,7 +55,8 @@ export type PlacedElementKind =
   | "barcode"
   | "barcodeImage"
   | "image"
-  | "text";
+  | "text"
+  | "nutritionTable";
 export type PlacedElement = {
   id: string;
   kind: PlacedElementKind;
@@ -103,6 +110,11 @@ export type LabelConfig = {
   nutritionWidthMm: number;
   nutritionStatus: "unreviewed" | "provided" | "exempt";
   nutritionExemption: string;
+  /**
+   * Valeurs saisies pour le tableau nutritif généré (élément
+   * `nutritionTable`). Rien n'est calculé ni inventé ; vide = vide.
+   */
+  nutritionFacts: NutritionFacts;
   gs1Confirmed: boolean;
   textReviewed: boolean;
   quebec: QuebecReview;
@@ -163,6 +175,7 @@ export function defaultLabelConfig(brand = ""): LabelConfig {
     nutritionWidthMm: 40,
     nutritionStatus: "unreviewed",
     nutritionExemption: "",
+    nutritionFacts: emptyNutritionFacts(),
     gs1Confirmed: false,
     textReviewed: false,
     quebec: defaultQuebecReview(/miel\s*aissa/i.test(brand)),
@@ -396,6 +409,7 @@ export function labelConfigInput(value: unknown): LabelConfig {
       "Nutrition exemption note is too long.",
     );
   result.nutritionExemption = String(b.nutritionExemption ?? "").trim();
+  result.nutritionFacts = nutritionFactsInput(b.nutritionFacts);
   result.gs1Confirmed = b.gs1Confirmed === true;
   result.textReviewed = b.textReviewed === true;
   result.quebec = quebecReviewInput(
@@ -468,6 +482,7 @@ export const PLACED_ELEMENT_KINDS: PlacedElementKind[] = [
   "barcodeImage",
   "image",
   "text",
+  "nutritionTable",
 ];
 function placedElementsInput(value: unknown): PlacedElement[] {
   if (!Array.isArray(value) || value.length > 40)
@@ -572,7 +587,9 @@ export function labelReadiness(
     );
   if (
     config.nutritionStatus === "unreviewed" ||
-    (config.nutritionStatus === "provided" && !config.nutritionImage) ||
+    (config.nutritionStatus === "provided" &&
+      !config.nutritionImage &&
+      !hasNutritionValues(config.nutritionFacts)) ||
     (config.nutritionStatus === "exempt" && !config.nutritionExemption)
   )
     result.push(
