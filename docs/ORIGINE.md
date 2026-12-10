@@ -59,3 +59,7 @@ Nouvel écart, toujours sans report dans `takatak-v1/src/lib/inventory` (branche
 - `build.mjs` empaquette aussi `src/nutrition-facts.ts` dans `dist/engine/`.
 
 À reporter dans V1 lors d'une passe dédiée, si le propriétaire le demande.
+
+## Export imprimeur SC4NNER (2026-12-09)
+
+`src/label-pdf.ts` ajoute un export d'une étiquette à la cote, en DeviceCMYK avec noir 100 % K, et un tracé rectangulaire SVG autonome. Écart conservé dans SC4NNER pour cette passe. Aucun report dans le moteur de takatak-v1.

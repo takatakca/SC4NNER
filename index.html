@@ -597,7 +597,7 @@ MIELAISSA.CA</textarea
                   aucun calcul, aucun arrondi, rien d’inventé ; un champ vide
                   reste vide. Posez ensuite le tableau avec « Tableau
                   nutritif » en mode libre. Format, arrondis et dimensions
-                  sont à faire vérifier avant la vente.
+                  sont à faire vérifier avant la vente. Consultez les <a href="https://inspection.canada.ca/fr/etiquetage-aliments/etiquetage/industrie/etiquetage-nutritionnel/modeles-tableau-valeur-nutritive">modèles officiels de l’ACIA</a>.
                 </p>
                 <div class="row nf-grid">
                   <label>Portion (français), ex. 1 c. à soupe (21 g)<input id="nf-servingFr" data-nf="servingFr" maxlength="60" /></label>
@@ -651,6 +651,14 @@ MIELAISSA.CA</textarea
               <button class="primary" id="save">Sauvegarder</button
               ><button id="pdf">Télécharger le PDF</button>
             </div>
+            <details>
+              <summary>Fichiers pour l’imprimeur / Print files</summary>
+              <p class="muted">Le PDF CMJN générique contient une étiquette à taille réelle, sans profil ICC ni fond perdu. Le SVG contient le contour rectangulaire aux dimensions de l’étiquette. Faites valider les fichiers par l’imprimeur.</p>
+              <div class="actions">
+                <button id="pdf-cmyk">Télécharger le PDF CMJN</button>
+                <button id="cut-line">Télécharger le contour SVG</button>
+              </div>
+            </details>
             <p id="messages" role="status"></p>
             <div id="canvas-tools">
               <h3>Studio libre — votre étiquette, à votre façon</h3>
