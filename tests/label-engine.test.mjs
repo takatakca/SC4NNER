@@ -15,7 +15,7 @@ import {
   labelConfigInput,
 } from "../dist/engine/label-config.js";
 import { buildLabelScene, rotatedAnchor } from "../dist/engine/label-layout.js";
-import { labelPdf } from "../dist/engine/label-pdf.js";
+import { cutLineSvg, labelPdf } from "../dist/engine/label-pdf.js";
 
 const TINY_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -270,4 +270,60 @@ test("tableau nutritif généré : valeurs saisies telles quelles, vide reste vi
   }
   const pdf = await labelPdf(scene, "roll", 1);
   assert.equal(new TextDecoder().decode(pdf.slice(0, 4)), "%PDF");
+});
+
+test("imprimeur : PDF CMJN vectoriel à taille réelle et contour SVG indépendant", async () => {
+  const { PDFDocument, decodePDFRawStream } = await import("pdf-lib");
+  const scene = await buildLabelScene(product, defaultLabelConfig("Essai"));
+  const pdf = await PDFDocument.load(await labelPdf(scene, "cmyk", 1));
+  assert.equal(pdf.getPageCount(), 1);
+  const page = pdf.getPage(0);
+  const pts = 72 / 25.4;
+  const trim = page.getTrimBox();
+  assert.ok(Math.abs(trim.width - scene.width * pts) < 0.001);
+  assert.ok(Math.abs(trim.height - scene.height * pts) < 0.001);
+  const [ref] = page.node.Contents().asArray();
+  const content = Buffer.from(decodePDFRawStream(pdf.context.lookup(ref)).decode()).toString();
+  assert.match(content, /0 0 0 1 k/);
+  assert.doesNotMatch(content, / (rg|RG)\b/);
+  assert.ok(cutLineSvg(scene).includes(`M0 0 H${scene.width} V${scene.height} H0 Z`));
+  await assert.rejects(labelPdf(scene, "cmyk", 2), /une seule étiquette/);
+});
+
+test("imprimeur : images CMJN et masque de transparence", async (t) => {
+  const { PDFDocument, PDFRawStream, PDFName, decodePDFRawStream } = await import("pdf-lib");
+  const oldImage = globalThis.Image;
+  const oldDocument = globalThis.document;
+  t.after(() => {
+    if (oldImage === undefined) delete globalThis.Image;
+    else globalThis.Image = oldImage;
+    if (oldDocument === undefined) delete globalThis.document;
+    else globalThis.document = oldDocument;
+  });
+  globalThis.Image = class {
+    naturalWidth = 1;
+    naturalHeight = 1;
+    async decode() {}
+  };
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({
+        drawImage() {},
+        getImageData: () => ({ data: new Uint8ClampedArray([255, 0, 0, 128]) }),
+      }),
+    }),
+  };
+  const scene = {
+    width: 180, height: 80,
+    elements: [{ kind: "image", data: TINY_PNG, x: 10, y: 15, width: 20, height: 30, rotation: 90 }],
+  };
+  const pdf = await PDFDocument.load(await labelPdf(scene, "cmyk", 1));
+  const image = pdf.context.enumerateIndirectObjects().map(([, object]) => object)
+    .find((object) => object instanceof PDFRawStream &&
+      object.dict.get(PDFName.of("ColorSpace")) === PDFName.of("DeviceCMYK"));
+  assert.ok(image);
+  assert.deepEqual([...decodePDFRawStream(image).decode()], [0, 255, 255, 0]);
+  const mask = pdf.context.lookup(image.dict.get(PDFName.of("SMask")));
+  assert.equal(mask.dict.get(PDFName.of("ColorSpace")), PDFName.of("DeviceGray"));
+  assert.deepEqual([...decodePDFRawStream(mask).decode()], [128]);
 });

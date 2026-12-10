@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
+import { PDFDocument, StandardFonts, cmyk, degrees, drawImage, rgb } from "pdf-lib";
 import {
   POINTS_PER_MM as P,
   planLabelPages,
@@ -7,19 +7,80 @@ import {
   type LabelPaper,
   type LabelScene,
 } from "./label-layout";
-function colour(hex: string) {
-  return rgb(
-    parseInt(hex.slice(1, 3), 16) / 255,
-    parseInt(hex.slice(3, 5), 16) / 255,
-    parseInt(hex.slice(5, 7), 16) / 255,
-  );
+function cmykColour(r: number, g: number, b: number) {
+  const max = Math.max(r, g, b);
+  if (max === 0) return cmyk(0, 0, 0, 1);
+  return cmyk((max - r) / max, (max - g) / max, (max - b) / max, 1 - max);
 }
+
+async function embedCmykImage(
+  doc: PDFDocument,
+  data: string,
+) {
+  const source = new Image();
+  source.src = data;
+  await source.decode();
+  const width = source.naturalWidth;
+  const height = source.naturalHeight;
+  if (!width || !height || width * height > 12_000_000)
+    throw new Error("Le PDF CMJN accepte les images jusqu’à 12 mégapixels.");
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Conversion des images CMJN indisponible.");
+  context.drawImage(source, 0, 0);
+  const { data: rgba } = context.getImageData(0, 0, width, height);
+  const inks = new Uint8Array(rgba.length);
+  const alpha = new Uint8Array(width * height);
+  let transparent = false;
+  for (let i = 0; i < rgba.length; i += 4) {
+    const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+    const max = Math.max(r, g, b);
+    if (max) {
+      inks[i] = Math.round(255 * (max - r) / max);
+      inks[i + 1] = Math.round(255 * (max - g) / max);
+      inks[i + 2] = Math.round(255 * (max - b) / max);
+    }
+    inks[i + 3] = 255 - max;
+    alpha[i / 4] = rgba[i + 3];
+    transparent ||= rgba[i + 3] !== 255;
+  }
+
+  const imageAttrs = { Type: "XObject", Subtype: "Image", Width: width, Height: height, BitsPerComponent: 8 };
+  const mask = transparent
+    ? doc.context.register(doc.context.flateStream(alpha, { ...imageAttrs, ColorSpace: "DeviceGray" }))
+    : undefined;
+  return doc.context.register(doc.context.flateStream(inks, {
+    ...imageAttrs,
+    ColorSpace: "DeviceCMYK",
+    ...(mask && { SMask: mask }),
+  }));
+}
+
+export function cutLineSvg({ width, height }: Pick<LabelScene, "width" | "height">): string {
+  // Half of the visual stroke may extend outside the trim. Keep the path itself
+  // on the exact trim coordinates and reserve a small viewport margin.
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width + 1}mm" height="${height + 1}mm" viewBox="-.5 -.5 ${width + 1} ${height + 1}"><path d="M0 0 H${width} V${height} H0 Z" fill="none" stroke="#ff00ff" stroke-width=".2"/></svg>`;
+}
+
 export async function labelPdf(
   scene: LabelScene,
-  paper: LabelPaper,
+  paper: LabelPaper | "cmyk",
   copies: number,
 ): Promise<Uint8Array> {
-  const layout = planLabelPages(scene, paper, copies);
+  const print = paper === "cmyk";
+  if (print && copies !== 1)
+    throw new Error("Le PDF CMJN contient une seule étiquette à taille réelle.");
+  const layout = print ? null : planLabelPages(scene, paper, copies);
+  const paint = print ? cmykColour : rgb;
+  function colour(hex: string) {
+    return paint(
+      parseInt(hex.slice(1, 3), 16) / 255,
+      parseInt(hex.slice(3, 5), 16) / 255,
+      parseInt(hex.slice(5, 7), 16) / 255,
+    );
+  }
   const artwork = await PDFDocument.create();
   const normal = await artwork.embedFont(StandardFonts.Helvetica);
   const bold = await artwork.embedFont(StandardFonts.HelveticaBold);
@@ -29,38 +90,34 @@ export async function labelPdf(
     y: 0,
     width: scene.width * P,
     height: scene.height * P,
-    color: rgb(1, 1, 1),
+    color: paint(1, 1, 1),
   });
   for (const element of scene.elements) {
     if (element.kind === "image") {
-      const image = element.data.startsWith("data:image/png")
-        ? await artwork.embedPng(element.data)
-        : await artwork.embedJpg(element.data);
-      if (element.rotation) {
-        // Rotation autour du centre de l'élément, comme dans l'aperçu.
-        const w = element.width * P,
-          h = element.height * P;
-        const anchor = rotatedAnchor(
-          (element.x + element.width / 2) * P,
-          (scene.height - element.y - element.height / 2) * P,
-          w,
-          h,
-          element.rotation,
-        );
-        page.drawImage(image, {
-          x: anchor.x,
-          y: anchor.y,
-          width: w,
-          height: h,
-          rotate: degrees(anchor.pdfDeg),
-        });
-      } else
-        page.drawImage(image, {
-          x: element.x * P,
-          y: (scene.height - element.y - element.height) * P,
-          width: element.width * P,
-          height: element.height * P,
-        });
+      const width = element.width * P;
+      const height = element.height * P;
+      const anchor = rotatedAnchor(
+        element.x * P + width / 2,
+        (scene.height - element.y) * P - height / 2,
+        width,
+        height,
+        element.rotation ?? 0,
+      );
+      const placement = {
+        x: anchor.x, y: anchor.y, width, height, rotate: degrees(anchor.pdfDeg),
+      };
+      if (print) {
+        const ref = await embedCmykImage(artwork, element.data);
+        const imageKey = page.node.newXObject("Image", ref);
+        page.pushOperators(...drawImage(imageKey, {
+          ...placement, xSkew: degrees(0), ySkew: degrees(0),
+        }));
+      } else {
+        const image = element.data.startsWith("data:image/png")
+          ? await artwork.embedPng(element.data)
+          : await artwork.embedJpg(element.data);
+        page.drawImage(image, placement);
+      }
     }
     if (element.kind === "textblock") {
       // Bloc de texte libre du studio visuel : chaque ligne tourne autour
@@ -118,7 +175,7 @@ export async function labelPdf(
           y: (scene.height - y - height) * P,
           width: width * P,
           height: height * P,
-          color: rgb(0, 0, 0),
+          color: paint(0, 0, 0),
         });
       }
       const textSize = 3;
@@ -135,9 +192,15 @@ export async function labelPdf(
         size: textSize * P,
         font: normal,
         rotate: degrees(element.rotated ? -90 : 0),
-        color: rgb(0, 0, 0),
+        color: paint(0, 0, 0),
       });
     }
+  }
+  if (!layout) {
+    const { width, height } = page.getSize();
+    page.setTrimBox(0, 0, width, height);
+    artwork.setTitle("SC4NNER — CMJN générique");
+    return artwork.save();
   }
   const doc = await PDFDocument.create();
   doc.setTitle("TAKATAK product labels");

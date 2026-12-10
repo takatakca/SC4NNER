@@ -13,7 +13,7 @@ import {
   type LabelPaper,
 } from "./src/label-layout";
 import { upcA } from "./src/barcodes";
-import { labelPdf } from "./src/label-pdf";
+import { cutLineSvg, labelPdf } from "./src/label-pdf";
 import { quebecRequirements } from "./src/quebec-requirements";
 import { NUTRITION_FACT_KEYS } from "./src/nutrition-facts";
 const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
@@ -542,28 +542,38 @@ $("new").onclick = () => {
   $("messages").textContent = "";
   void preview();
 };
-$("pdf").onclick = async () => {
-  try {
-    await preview();
-    if (!scene) throw new Error("Corrigez la mise en page.");
-    const bytes = await labelPdf(
-      scene,
-      $("paper").value as LabelPaper,
-      1,
-    );
-    const url = URL.createObjectURL(
-      new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `MIEL-AISSA-${scene.draft ? "epreuve" : "etiquette"}-${scene.width}x${scene.height}mm.pdf`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
-    $("messages").textContent = "PDF créé. Imprimez à taille réelle (100 %).";
-  } catch (e: unknown) {
-    $("messages").textContent = errorMessage(e);
-  }
-};
+function exportLabel(format: "standard" | "cmyk" | "cut") {
+  return async () => {
+    try {
+      await preview();
+      if (!scene) throw new Error("Corrigez la mise en page.");
+      const label = scene;
+      const size = `${label.width}x${label.height}mm`;
+      const isCut = format === "cut";
+      const body = isCut
+        ? cutLineSvg(label)
+        : new Uint8Array(await labelPdf(label, format === "cmyk" ? "cmyk" : $("paper").value as LabelPaper, 1));
+      const url = URL.createObjectURL(
+        new Blob([body], { type: isCut ? "image/svg+xml" : "application/pdf" }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = isCut ? `SC4NNER-decoupe-${size}.svg`
+        : format === "cmyk" ? `SC4NNER-CMJN-${size}.pdf`
+        : `MIEL-AISSA-${label.draft ? "epreuve" : "etiquette"}-${size}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      $("messages").textContent = isCut
+        ? "Contour SVG créé aux dimensions de l’étiquette."
+        : "PDF créé. Imprimez à taille réelle (100 %).";
+    } catch (e: unknown) {
+      $("messages").textContent = errorMessage(e);
+    }
+  };
+}
+$("pdf").onclick = exportLabel("standard");
+$("pdf-cmyk").onclick = exportLabel("cmyk");
+$("cut-line").onclick = exportLabel("cut");
 $("scan").oninput = () => {
   $("scan-result").textContent = barcodeMatchesScan(product(), $("scan").value)
     ? "Lecture correspondante au produit."
