@@ -152,3 +152,9 @@ reste). Après fusion de la PR et **Redeploy** dans Coolify :
    cliquer **Tableau nutritif**, le placer, **Sauvegarder**, puis
    télécharger le PDF. Faire vérifier format, arrondis et taille des
    caractères avant la vente : le studio ne certifie rien.
+
+## Essai imprimeur — PDF CMJN et contour SVG
+
+Dans le studio, ouvrez « Fichiers pour l’imprimeur ». Téléchargez le PDF CMJN et le contour SVG à partir du même modèle, puis vérifiez que les dimensions du TrimBox et du tracé correspondent à celles du modèle. Le tracé est rectangulaire. Le PDF contient une seule étiquette, au format et dans l’orientation du studio. Le SVG garde le tracé séparé du visuel et réserve une marge de visualisation de 0,5 mm de chaque côté.
+
+Le mode CMJN générique utilise DeviceCMYK sans profil ICC ni fond perdu. Avant production, demandez à l’imprimeur ses cotes, son gabarit, son profil ICC et ses exigences de fond perdu et de ton direct, puis faites un BAT. Vérifiez la taille réelle, les images, les transparences, le tableau nutritionnel et la lecture GS1. Pour le tableau, utiliser les données du produit et vérifier le modèle officiel de l’ACIA applicable.
