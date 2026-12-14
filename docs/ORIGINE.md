@@ -49,18 +49,3 @@ Le moteur `src/` de ce dépôt a de nouveau évolué sans report dans `takatak-v
 - **Build** : `build.mjs` produit aussi `dist/engine/` (paquet du moteur pour les tests unitaires Node).
 
 À reporter dans V1 lors d'une passe dédiée, si le propriétaire le demande.
-
-
-## Contrôle de parité du moteur — 2026-12-14
-
-Le tableau de copie initial ci-dessus décrit l'import de novembre 2026, pas une garantie de parité actuelle. Contrôle read-only des branches `main` au 2026-12-14 :
-
-- SC4NNER main : `f52abb719392a34568a09dc55dc0dfc76d02db73`.
-- TAKATAK V1 main : `d807861abd15748d081d37f6f33cae568382ae65`.
-- SC4NNER `src/label-config.ts` : 622 lignes; V1 `src/lib/inventory/label-config.ts` : 314 lignes.
-- SC4NNER `src/validation.ts` : 91 lignes; V1 `src/lib/inventory/validation.ts` : 93 lignes. La logique de chiffre de contrôle et les messages diffèrent également.
-
-La divergence fonctionnelle n'est pas nouvelle : les sections du 2026-11-14 et du 2026-11-27 ci-dessus la documentent déjà (preset miel, logo, studio visuel, éléments placés, rotation, vérifications facultatives, GS1). Le fichier `AGENTS.md` contient encore la formulation générale « même code »; elle ne doit pas être utilisée comme preuve de parité actuelle sans comparaison des fichiers.
-
-**Règle de passation :** ne pas copier aveuglément un correctif entre les deux dépôts. Pour chaque futur changement, identifier le propriétaire fonctionnel du fichier, comparer les versions réelles et les tests des deux applications, puis demander l'ordre explicite du propriétaire avant toute modification de TAKATAK V1. Cette passe n'a modifié aucun fichier de V1. Les corrections liées au studio visuel QR/artwork de SC4NNER ne doivent pas être supposées présentes dans le studio V1.
-

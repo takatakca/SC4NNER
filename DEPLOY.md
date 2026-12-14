@@ -2,23 +2,7 @@
 
 Comment SC4NNER tourne sur notre serveur, et ce qui reste à faire. Les agents n'ont pas d'accès propre à Coolify : le propriétaire ouvre la session, ou fait l'étape lui-même.
 
-## État vérifié au 2026-12-14 — 09:12 UTC (NO-GO LIVE)
-
-Cette section remplace toute interprétation de l'état historique ci-dessous comme preuve actuelle.
-
-- **Origine publique canonique :** cinq GET depuis l'environnement de contrôle (`/`, `/api/health`, `/api/release`, `/api/session`, `/api/labels`) ont échoué avant HTTP avec `curl exit 6`, `HTTP 000` et « Could not resolve host ». Le lecteur Web n'a pas pu ouvrir les cinq chemins.
-- **Portée exacte :** ces erreurs démontrent uniquement que ce résolveur/environnement ne parvient pas à résoudre le nom. Elles ne démontrent ni NXDOMAIN public, ni panne DNS publique, ni nouveau HTTP 503. Aucun code HTTP actuel, certificat/TLS, contenu de page ou SHA runtime n'a pu être obtenu.
-- **Dernière observation HTTP historique disponible :** le checkpoint Drive de 00:32 HNE du 2026-12-14 consigne cinq HTTP 503. Ne pas la présenter comme une mesure de 09:12 UTC.
-- **Source GitHub :** `main` reste à `f52abb719392a34568a09dc55dc0dfc76d02db73`. Ce SHA n'est pas une preuve du SHA actuellement servi.
-- **CI de source :** main run `46075562704`; PR #9 run `49013977201`; PR #10 run `49236864559`; PR #11 run `48459711761`; PR #14 run `49242576160`. Chaque run exact vérifié est SUCCESS (2/2 jobs). Cela prouve les contrôles CI de ces commits, pas leur déploiement.
-- **PR :** #9/#10/#11 OPEN et non fusionnées; #11 reste basée sur son SHA empilé historique; #12 CLOSED/VALIDATION ONLY; #14 OPEN/DRAFT/non fusionnée. L'ordre de fusion demeure #9 → #11 → #10, propriétaire uniquement.
-- **Architecture :** le code source vérifié reste SQLite (`node:sqlite`, `/app/data/sc4nner.db)); l'exigence de production PostgreSQL sur Coolify n'est pas prouvée satisfaite. Aucun backup/restore PostgreSQL ni rollback de production n'est certifié.
-- **Accès opérateur :** aucune session Coolify/VPS1 authentifiée en lecture seule n'est disponible dans cet environnement. Le propriétaire doit fournir le reçu expurgé du runbook `docs/ops/SC4NNER-503-RECOVERY-RUNBOOK-2026-12-13.md`.
-- **Interdictions respectées :** aucun restart, redeploy, changement DNS, accès secret/données client, migration, merge, déploiement, achat, reset, logout ou courriel.
-
-Les lignes d'état du 2026-11-13 ci-dessous sont conservées comme historique uniquement; elles ne certifient pas le service actuel.
-
-## État historique au 2026-11-13 (dernier contrôle de l'extérieur)
+## État au 2026-11-13 (dernier contrôle de l'extérieur)
 
 **En ligne :** `https://sc4nner.takatak.ca` (adresse choisie par le propriétaire). L'adresse provisoire `https://wrvtkwi27yopptbhidsbm3jn.31.220.96.134.sslip.io` répond encore.
 
