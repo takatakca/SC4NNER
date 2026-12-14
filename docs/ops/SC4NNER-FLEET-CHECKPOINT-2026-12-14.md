@@ -241,3 +241,14 @@ The global board `foodhubca#105` remains CLOSED at 2,500 comments. Its latest SC
 
 
 The latest issue #13 comment `7700479539` records a separate local-only request-envelope rehearsal (21/21 Node cases). This pass did not recreate or integrate that candidate; it remained distinct from the public-origin, PR-diff and source-governance work recorded here.
+
+
+## Successor checkpoint — 2026-12-14 14:02:05.490 UTC — fresh production and CI verification
+
+- Canonical production GETs with cache bypass: `/`, `/api/health`, `/api/release`, `/api/session`, `/api/labels` returned HTTP 503 (5/5). No release JSON or deployed SHA is available. The root cause is unknown; no inference about container, proxy, database or bridge is made without the owner's authenticated read-only Coolify/VPS1 evidence.
+- Exact CI: main push `46075562704` SUCCESS; #9 `49013977201`, #10 `49236864559`, #11 `48459711761`, #12 `49102033157` SUCCESS; PR #14 current head `cd04460595f8150c3e3113688bab4dc86660d6b8`, run `49299192659`, 2/2 jobs SUCCESS. #12 remains closed/unmerged VALIDATION ONLY; #14 remains OPEN/DRAFT/unmerged and documentation-only.
+- Current main source confirms issue #15: server-side image data URLs are regex/length checked rather than decoded; Worker POST checks 650,000 after buffering `req.text()` and counts UTF-16 code units; Node adapter accepts 4,500,000 bytes and remains SQLite-backed via `node:sqlite`. Exact source blobs and excerpts are recorded in `SC4NNER-AUTH-QR-SECURITY-TEST-PREP-2026-12-14.md`.
+- Environment: no repository checkout, empty `/mnt/data`, and `git ls-remote` fails DNS for github.com. Mandatory local npm checks cannot be run; no application-code push is permitted by AGENTS without them. No production, DB, secret, DNS, restart, merge or deployment action occurred.
+- Global board foodhubca#105 is closed at 2,500 comments; latest SC4NNER claim is PAUSED. No bypass or duplicate claim was attempted.
+
+Decision remains NO-GO LIVE. Next owner dependency: authenticated redacted read-only Coolify/VPS1 evidence plus explicit PostgreSQL migration/rollback approval. Next agent code step after checkout is restored: integrate the strict raster decoder and bounded UTF-8 body reader for issue #15, run all three required npm checks, then exact-head CI. Owner-only PR #9 → #11 → #10 integration and physical scanner/printer/BAT acceptance remain outstanding.
