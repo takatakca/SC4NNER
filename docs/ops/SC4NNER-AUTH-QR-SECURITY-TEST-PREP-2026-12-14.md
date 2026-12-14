@@ -248,3 +248,21 @@ A fresh exact-head review of PR #10 confirms it remains OPEN and unmerged at `9f
 Therefore PR #10 does not resolve the QR/image validator or request-body limit findings in this document. Current main still uses the server-side PNG/JPEG data-URL predicate and the separate 650,000-byte Worker POST cap; the Node adapter's 4,500,000-byte cap remains a separate limit. The strict decoder and UTF-8 byte-limit alignment remain unimplemented and untested in the application. No production auth, real account, V1 write, QR upload or session was exercised.
 
 This is a static patch/source review only. PR #10 remains owner-integrated in the existing #9 → #11 → #10 order; no retarget, merge or deployment was performed.
+
+
+## Successor verification — 2026-12-14 14:02:05.490 UTC — exact source readback and production probe
+
+A fresh read of the current `main` source independently confirms the open findings in SC4NNER issue #15:
+
+- `src/label-config.ts` blob `084c83f66a9a1b784a125e59fb72de56d8ef6610`: logo and placed-image validation still uses a data-URL regular expression plus a character-length cap (lines 269–272 and 350–353); this is not a Base64 decode or raster validation.
+- `worker.mjs` blob `a2570fafe77b242cefe03a2b9db1b382ac71f5ea`: POST handling checks `Content-Length > 650000`, then buffers with `await req.text()`, then checks `raw.length > 650000` (lines 446–450). The second check is after buffering and measures JavaScript UTF-16 code units, not UTF-8 bytes.
+- `server/app.mjs` blob `af6881dffc0fe0bb09a657f63eae6622f09fbbf1`: Node's adapter allows 4,500,000 bytes and imports `DatabaseSync` from `node:sqlite` (lines 6–20). The Worker and Node body ceilings are inconsistent; the current production source is still SQLite-backed.
+- `client.ts` blob `06458a946cfd6e584a4fdbc42b43d43cdc8ddd01` calls `Image.decode()` in the browser (lines 578–581); this does not replace server-side validation for a direct API request.
+
+Fresh cache-bypass production GETs at this checkpoint returned HTTP 503 on all five canonical URLs: `/`, `/api/health`, `/api/release`, `/api/session`, `/api/labels` (5/5). No `/api/release` payload was available; deployed runtime SHA remains UNKNOWN. This is a direct public HTTP result, not a local DNS error. The 503 root cause remains unproven without authenticated read-only Coolify/VPS1 evidence.
+
+Exact-head Actions readback: main push run `46075562704` SUCCESS; PR #9 `49013977201`, #10 `49236864559`, #11 `48459711761`, #12 `49102033157` SUCCESS; current PR #14 head `cd04460595f8150c3e3113688bab4dc86660d6b8`, run `49299192659`, both jobs SUCCESS (typecheck/build/tests and Docker build/container health). These CI results validate the respective commits; PR #14 is documentation-only and no decoder/body-reader application behavior was exercised.
+
+Execution boundary rechecked: active container has no SC4NNER checkout, `/mnt/data` is empty, and `git ls-remote https://github.com/takatakca/SC4NNER.git` fails because this environment cannot resolve `github.com`. The mandatory local `npm run typecheck`, `npm run build` and `npm test` cannot be run without checkout/dependencies. No application code, dependency, lockfile, database, production configuration or deployment was changed. The local-only candidate in issue #15 remains unintegrated; it is not repository CI or production proof.
+
+Disposition remains NO-GO LIVE. Next: obtain the owner's redacted, authenticated, read-only Coolify/VPS1 receipt; obtain Matt's explicit PostgreSQL migration/backup/restore/rollback decision; then complete a full checkout and the required local checks before integrating the strict image decoder and bounded UTF-8 request reader. Owner-only #9 → #11 → #10 integration and real scanner/printer/BAT acceptance remain separate gates.
