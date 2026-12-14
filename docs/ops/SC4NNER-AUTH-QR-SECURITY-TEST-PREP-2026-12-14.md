@@ -177,3 +177,61 @@ These are environment-level access failures, not proof of public DNS failure or 
 6. Only after authorized recovery: verify public health/release SHA, then two-account acceptance, then separate physical scanner and print/BAT evidence.
 
 No email, external message, purchase, reset, disconnect, merge, deployment, DNS change, secret access or production/database change was performed. inntime.ca was not accessed. Final status remains NO-GO LIVE.
+
+
+## 11. Full PNG/JPEG decoder candidate review — 2026-12-14 (source-only)
+
+### Recommendation, not an integration approval
+
+For an isolated integration proof-of-concept, the strongest current Node + Worker-compatible candidates found are exact pins:
+
+- `@jimp/pngjs@2.3.0` for PNG decode.
+- `@jimp/jpeg-js@2.3.0` for JPEG decode.
+
+Both package manifests expose a browser-specific ESM entry as well as Node ESM/CommonJS entries and declare Node >=22, compatible with SC4NNER's Node >=22.13 requirement. SC4NNER's `build.mjs` bundles the shared `worker.mjs` with esbuild `platform: "browser"`; the browser conditional should therefore be resolved in the Worker bundle. `@jimp/pngjs` explicitly provides a browser Uint8Array adapter without Buffer polyfills. `@jimp/jpeg-js` accepts Uint8Array/ArrayBuffer and has no runtime dependencies. This is a source/package review, not a build or runtime test.
+
+### Decoder properties and strictness caveats
+
+**PNG — `@jimp/pngjs`**
+
+- `readHeader()` parses the IHDR dimensions before allocation; enforce the existing 12-megapixel policy before calling `decode()`.
+- `decode(bytes, { checkCRC: true })` decompresses the PNG pixel stream and returns RGBA pixels; its internal inflater caps output at the image's expected scanline size.
+- Important: its documented browser-like behavior tolerates a missing IEND, trailing bytes and a bad zlib checksum. Keep the separate strict candidate validator in front of it; do not treat a successful decode as proof that all PNG container rules passed.
+- Its parser inflates compressed metadata chunks (`iCCP`, `zTXt`, `iTXt`) with a 16 MiB per-chunk cap. That is not a total-per-file metadata cap. For untrusted uploads, reject those compressed ancillary chunks or add a strict aggregate metadata budget before invoking the decoder. The label artwork flow does not need those metadata payloads.
+- The package depends on `pako ^1.0.11`; the current SC4NNER lock already contains pako 1.0.11 through the PDF dependency tree. Still add the decoder as a direct, exact-pinned dependency if approved; do not rely on a transitive import.
+
+**JPEG — `@jimp/jpeg-js`**
+
+- `decodeJpeg(bytes, options)` returns decoded RGBA pixels as a Uint8Array and exposes resolution and memory limits.
+- For strict upload validation, test with `tolerantDecoding: false`, `allowTruncated: false`, `maxResolutionInMP: 12`, and a deliberately bounded `maxMemoryUsageInMB` (initial test budget: 96 MiB; verify against Worker memory/CPU before adoption).
+- Important: the decoder explicitly accepts a missing EOI marker even when `allowTruncated` is false. Retain the candidate validator's explicit SOI/EOI and segment-framing checks before decoding.
+- License is multi-part (BSD-3-Clause, Apache-2.0 and IJG notices). Preserve the package's LICENSE, NOTICE and IJG notice in the shipped dependency/attribution record.
+
+Do not import `@pdf-lib/upng` directly just because it is already nested under `pdf-lib`; it is an old transitive dependency and is not a stable direct API contract.
+
+### Integration contract
+
+1. Strictly decode canonical Base64 into a bounded Uint8Array; verify declared MIME equals file signature.
+2. Run the current strict PNG/JPEG container validator first.
+3. Read dimensions before pixel allocation; reject zero/oversized dimensions and enforce the 12 MP cap.
+4. Fully decode pixels using the pinned format-specific decoder; verify output dimensions and exact RGBA byte length.
+5. For PNG, reject compressed metadata chunks or apply a bounded aggregate metadata policy before decoder parsing.
+6. Keep image validation in the shared `src/label-config.ts` path used by the worker and Node server. The client `Image.decode()` remains UX only, never the server trust boundary.
+7. Align Node and Worker POST limits in bytes using `TextEncoder().encode(raw).byteLength`; preserve the existing per-image 300,000 decoded-byte ceiling and JSON payload ceiling. No character-count checks.
+8. Keep optional compliance reminders non-blocking; this security fix must not reintroduce a save/preview/PDF/print gate.
+
+### Required proof before code acceptance
+
+- Pin exact versions and inspect the lockfile diff; run npm audit and license/NOTICE review.
+- Run the full repository `npm run typecheck`, `npm run build`, and `npm test` on a complete local checkout before any source push, then verify exact-head CI.
+- Exercise the actual Worker/browser bundle and Node server with the same synthetic fixtures.
+- PNG fixtures: truecolor, palette, grayscale, alpha, 16-bit, interlaced, bad CRC, missing IEND, trailing data, bad zlib checksum, truncated IDAT, excessive dimensions, APNG policy, and compressed metadata expansion cases.
+- JPEG fixtures: baseline, progressive, grayscale, CMYK/YCCK, malformed segment lengths, bad Huffman/entropy data, truncated scan, missing EOI, oversized dimensions and memory-limit rejection.
+- Test API direct POST bypass: malformed or undecodable artwork returns 400 before insert/update; existing labels remain unchanged. Test UTF-8 byte-limit boundaries on both adapters.
+- Record decode time and peak memory at the chosen maximum dimensions in the actual Worker runtime. If 12 MP cannot fit the runtime budget, reduce the cap rather than relaxing the memory limit.
+
+### Current execution boundary
+
+This session has no complete repository checkout (`/` is the container working directory and `/mnt/data` is empty), and npm cache is empty. `git ls-remote https://github.com/takatakca/SC4NNER.git` failed with DNS resolution error 128; public-origin curl probes also failed locally with exit 6. Therefore no dependency install, local npm checks, package-lock change, source integration or code push is claimed. This section records a source-based candidate selection only; remote PR CI will validate this documentation-only update, not the new decoder behavior.
+
+The global coordination issue foodhubca#105 remains closed at 2,500 comments; no claim/comment or bypass was attempted. SC4NNER issue #15 remains OPEN and has no comments. The standalone candidate remains 9/9 but is not a full raster decoder until these packages (or another approved decoder) are integrated and exercised.
