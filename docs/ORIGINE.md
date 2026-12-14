@@ -49,3 +49,15 @@ Le moteur `src/` de ce dépôt a de nouveau évolué sans report dans `takatak-v
 - **Build** : `build.mjs` produit aussi `dist/engine/` (paquet du moteur pour les tests unitaires Node).
 
 À reporter dans V1 lors d'une passe dédiée, si le propriétaire le demande.
+
+
+## Comparaison exacte des sources — 2026-12-14
+
+Une relecture directe des blobs GitHub confirme que la divergence est toujours présente. Les arbres ne sont pas interchangeables et les consignes ne doivent pas supposer une parité actuelle.
+
+| Fichier | SC4NNER main | TAKATAK V1 main | Lignes | Identique |
+|---|---|---|---:|---|
+| `src/label-config.ts` / `src/lib/inventory/label-config.ts` | `084c83f66a9a1b784a125e59fb72de56d8ef6610` | `9d819868d46c027dfec12eef7d3ce00c118b26f5` | 622 / 314 | Non |
+| `src/validation.ts` / `src/lib/inventory/validation.ts` | `1e1cfd7f6fc115f750be6d7632c4c08b8f4ffeaf` | `3ce16294ea04d55fda6acc6ba4979ebeea1fa189` | 91 / 93 | Non |
+
+Les SHA sont les blobs des fichiers lus sur les branches `main` respectives le 2026-12-14. Avant toute modification d'un comportement partagé, comparer les implémentations et les tests réels; ne pas recopier automatiquement les fichiers. Cette note n'autorise aucune modification du dépôt TAKATAK V1.
