@@ -7,12 +7,14 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createBoundedBodyLogger } from "./body-observability.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Le provisionnement serveur-à-serveur reste minuscule. Les autres corps
 // JSON peuvent porter des images intégrées au modèle du studio.
 const PROVISION_BODY_BYTES = 4_096;
 const JSON_BODY_BYTES = 4_500_000;
+const logBodyEvent = createBoundedBodyLogger();
 
 /** Ouvre la base et applique les migrations de `drizzle/` une seule fois chacune. */
 export function openDatabase(path) {
@@ -218,11 +220,14 @@ export function createApp({ dbPath, worker, env = process.env }) {
   };
 
   const server = createServer(async (req, res) => {
+    const requestMethod = req.method || "GET";
+    let requestPath = "/other";
     try {
       const origin = publicOrigin(req);
       if (!origin) return json(res, 400, { error: "Requête invalide." });
       const url = new URL(req.url || "/", origin);
-      const method = req.method || "GET";
+      requestPath = url.pathname;
+      const method = requestMethod;
 
       if (url.pathname === "/api/release" && method === "GET") {
         // État réel des comptes : « account » est configuré dès qu'au
@@ -277,8 +282,17 @@ export function createApp({ dbPath, worker, env = process.env }) {
       res.writeHead(response.status, out);
       res.end(Buffer.from(await response.arrayBuffer()));
     } catch (error) {
-      if (error?.status === 413)
+      if (error?.status === 413) {
+        logBodyEvent({
+          method: requestMethod,
+          path: requestPath,
+          status: 413,
+          reason: error?.code,
+          limitBytes: error?.limitBytes,
+          observedBytes: error?.observedBytes,
+        });
         return json(res, 413, { error: "Requête trop volumineuse." });
+      }
       console.error("[sc4nner] requête en échec", error?.name);
       if (!res.headersSent)
         json(res, 500, { error: "Action impossible. Réessayez." });

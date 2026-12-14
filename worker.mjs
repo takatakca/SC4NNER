@@ -2,7 +2,9 @@ import html from "./index.html";
 import client from "./dist/client.js";
 import { labelConfigInput } from "./src/label-config.ts";
 import { normalizeGtin } from "./src/validation.ts";
+import { createBoundedBodyLogger } from "./server/body-observability.mjs";
 const encoder = new TextEncoder();
+const logBodyEvent = createBoundedBodyLogger();
 const hex = (b) =>
   Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join(
     "",
@@ -210,15 +212,37 @@ export default {
       try {
         raw = await readBoundedUtf8RequestText(req, 4_096);
       } catch (error) {
-        if (error?.status === 413)
+        if (error?.status === 413) {
+          logBodyEvent({
+            method: req.method,
+            path,
+            status: 413,
+            reason: error?.code,
+            limitBytes: error?.limitBytes,
+            observedBytes: error?.observedBytes,
+          });
           return response({ error: "Requête trop volumineuse." }, 413);
-        if (error?.status === 400)
+        }
+        if (error?.status === 400) {
+          logBodyEvent({
+            method: req.method,
+            path,
+            status: 400,
+            reason: error?.code,
+          });
           return response({ error: "JSON invalide." }, 400);
+        }
         throw error;
       }
       try {
         data = JSON.parse(raw);
       } catch {
+        logBodyEvent({
+          method: req.method,
+          path,
+          status: 400,
+          reason: "INVALID_JSON",
+        });
         return response({ error: "JSON invalide." }, 400);
       }
       const masterIdentityId =
@@ -519,21 +543,50 @@ export default {
         );
       let body = null;
       if (req.method === "POST") {
-        if (!isJsonContentType(req.headers.get("Content-Type")))
+        if (!isJsonContentType(req.headers.get("Content-Type"))) {
+          logBodyEvent({
+            method: req.method,
+            path,
+            status: 415,
+            reason: "UNSUPPORTED_MEDIA_TYPE",
+          });
           return response({ error: "JSON requis." }, 415);
+        }
         let raw = "";
         try {
           raw = await readBoundedUtf8RequestText(req, 4_500_000);
         } catch (error) {
-          if (error?.status === 413)
+          if (error?.status === 413) {
+            logBodyEvent({
+              method: req.method,
+              path,
+              status: 413,
+              reason: error?.code,
+              limitBytes: error?.limitBytes,
+              observedBytes: error?.observedBytes,
+            });
             return response({ error: "Fichier trop volumineux." }, 413);
-          if (error?.status === 400)
+          }
+          if (error?.status === 400) {
+            logBodyEvent({
+              method: req.method,
+              path,
+              status: 400,
+              reason: error?.code,
+            });
             return response({ error: "JSON invalide." }, 400);
+          }
           throw error;
         }
         try {
           body = JSON.parse(raw);
         } catch {
+          logBodyEvent({
+            method: req.method,
+            path,
+            status: 400,
+            reason: "INVALID_JSON",
+          });
           return response({ error: "JSON invalide." }, 400);
         }
       }
