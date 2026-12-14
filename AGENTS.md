@@ -35,8 +35,7 @@ The board is public: no secrets, codes, personal or tax data.
   no master code. Do not reintroduce a blocking gate.
 - **Not verified means say so.** No printer, scanner or finished jar has been tested until the owner reports it.
   A green build is not a deployment; a deployment is not a print test.
-- **The label engine in `src/` is the same code as `takatak-v1/src/lib/inventory`** (only import paths differ).
-  Change both in the same pass, or note the difference in `WORKLOG.md` and `docs/ORIGINE.md`.
+- **Source lineage, not current parity:** `src/` was originally copied from `takatak-v1/src/lib/inventory`, but the two trees have since diverged (see `docs/ORIGINE.md`). Do not assume they are byte- or behavior-identical; compare the exact files and tests before a change. If a change intentionally affects shared behavior, update both in the same pass when authorized; otherwise keep the change scoped to SC4NNER and record the divergence in `WORKLOG.md` and `docs/ORIGINE.md`.
 - **Identity:** TAKATAK V1 stays the identity and customer authority. The single account here belongs to one
   deployment. Do not build a second user directory or CRM in this repo.
 - **Deployment:** Coolify on the Contabo server, owner only (`DEPLOY.md`). Agents have no Coolify access. No DNS
