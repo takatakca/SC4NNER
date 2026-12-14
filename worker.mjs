@@ -237,14 +237,9 @@ export default {
       if (data.entitlement !== undefined && data.entitlement !== v1.entitlement)
         return response({ error: "Droit inattendu." }, 400);
       try {
-        const existing = await env.DB.prepare(
-          "SELECT master_identity_id FROM linked_accounts WHERE master_identity_id=?",
-        )
-          .bind(masterIdentityId)
-          .first();
         const now = new Date().toISOString();
-        await env.DB.prepare(
-          "INSERT INTO linked_accounts(master_identity_id,email,display_name,product_code,entitlement,created_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(master_identity_id) DO UPDATE SET email=excluded.email,display_name=excluded.display_name,product_code=excluded.product_code,entitlement=excluded.entitlement,updated_at=excluded.updated_at",
+        const inserted = await env.DB.prepare(
+          "INSERT INTO linked_accounts(master_identity_id,email,display_name,product_code,entitlement,created_at,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(master_identity_id) DO NOTHING",
         )
           .bind(
             masterIdentityId,
@@ -256,7 +251,21 @@ export default {
             now,
           )
           .run();
-        return response({ ok: true, provisioned: true, created: !existing });
+        const created = inserted.meta.changes > 0;
+        if (!created)
+          await env.DB.prepare(
+            "UPDATE linked_accounts SET email=?,display_name=?,product_code=?,entitlement=?,updated_at=? WHERE master_identity_id=?",
+          )
+            .bind(
+              email,
+              displayName,
+              v1.product,
+              v1.entitlement,
+              now,
+              masterIdentityId,
+            )
+            .run();
+        return response({ ok: true, provisioned: true, created });
       } catch {
         return response({ error: "Sauvegarde indisponible." }, 503);
       }
