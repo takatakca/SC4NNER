@@ -252,3 +252,22 @@ The latest issue #13 comment `7700479539` records a separate local-only request-
 - Global board foodhubca#105 is closed at 2,500 comments; latest SC4NNER claim is PAUSED. No bypass or duplicate claim was attempted.
 
 Decision remains NO-GO LIVE. Next owner dependency: authenticated redacted read-only Coolify/VPS1 evidence plus explicit PostgreSQL migration/rollback approval. Next agent code step after checkout is restored: integrate the strict raster decoder and bounded UTF-8 body reader for issue #15, run all three required npm checks, then exact-head CI. Owner-only PR #9 → #11 → #10 integration and physical scanner/printer/BAT acceptance remain outstanding.
+
+
+## Recovery observed — 2026-12-14 14:06:35.290 UTC — supersedes the earlier 503 checkpoint
+
+Three consecutive cache-bypass public fetch passes in this continuation now return the same endpoint outcomes:
+
+| URL | Observed result | Evidence |
+|---|---:|---|
+| `/` | 200 | SC4NNER studio HTML is returned. |
+| `/api/health` | 200 | `{"ok":true,"database":"ready"}` |
+| `/api/release` | 200 | `{"name":"SC4NNER","commit":"f52abb719392a34568a09dc55dc0dfc76d02db73","account":"configured","linkedAccounts":4,"takatak":"ready"}` |
+| `/api/session` | 200 | `{"signedIn":false,"username":null,"email":null,"via":null,"role":null}` |
+| `/api/labels` | 401 | Expected unauthenticated response; no session was supplied. |
+
+This supersedes the preceding same-session 5/5 HTTP 503 observation. The app is reachable now and the public health/release/session endpoints respond. The release SHA exactly matches current `main` (`f52abb719392a34568a09dc55dc0dfc76d02db73`), with the TAKATAK bridge reporting ready and four linked accounts. The homepage still shows the older SMS signup copy, consistent with PR #10 not being deployed.
+
+Limit: the three passes were closely spaced, not separated over the required ten-minute window. Do not claim sustained recovery until a further three-pass series spanning at least ten minutes succeeds. The 503 root cause is unknown; no Coolify/runtime diagnosis is inferred. No login, label creation, data write, persistence-after-redeploy, two-account isolation, scanner or print test was attempted. The health payload says database ready but does not identify the engine; current main source remains SQLite-backed, so the PostgreSQL production requirement is still unmet.
+
+Disposition update: public service recovery is OBSERVED, but production is not 100% certified. Outstanding gates remain: ten-minute stability, owner-only Coolify read-only evidence, PostgreSQL decision/migration/backup/restore/rollback, Matt-only #9 → #11 → #10 integration, two-account/persistence proof and physical scanner/printer/BAT acceptance.
