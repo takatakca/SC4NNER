@@ -159,3 +159,42 @@ The latest paired Drive record (Checkpoint 30 and Addendum 30A, modified 09:50 U
 4. **Acceptance:** after authorized recovery, prove public release SHA, TAKATAK bridge, two-account isolation/persistence, physical scanner, print/BAT and GS1 evidence.
 
 No purchase, email, external message, logout, reset, secret access, DNS/configuration change, production DB read/write, merge, deployment, restart or physical-device test. **NO-GO LIVE remains.**
+
+## Successor checkpoint 32 — 2026-12-14 12:35 UTC — PNG/JPEG decoder compatibility review — NO-GO LIVE
+
+### Fresh production-origin check
+
+A fresh cache-bypass read-only fetch at approximately 12:16 UTC returned HTTP 503 for all five canonical public URLs:
+- `/`
+- `/api/health`
+- `/api/release`
+- `/api/session`
+- `/api/labels`
+
+This is current external evidence, not the local container's DNS error. Because `/api/release` is 503, the deployed runtime SHA remains UNKNOWN. Separate local curl probes returned exit 6 / could not resolve host; that is only an environment-level resolution failure, not proof of public DNS failure. Root cause remains undiagnosed without authenticated, strictly read-only Coolify/VPS1 operator evidence.
+
+### Independent issue #15 decoder selection review
+
+- Issue #15 remains OPEN with no comments. Global board foodhubca#105 remains CLOSED at 2,500 comments; no CLAIM/comment or bypass was attempted.
+- Existing standalone artwork candidate remains 9/9 and is not a full raster decoder. Existing 31A/31B and the separately prepared bounded-request-text prototype remain unintegrated; this pass does not duplicate or claim their integration.
+- New source/package review in `docs/ops/SC4NNER-AUTH-QR-SECURITY-TEST-PREP-2026-12-14.md` section 11 recommends evaluating exact pins `@jimp/pngjs@2.3.0` and `@jimp/jpeg-js@2.3.0` for a Node + Worker-compatible proof-of-concept. Both expose browser ESM exports and require Node >=22; the existing SC4NNER build uses esbuild `platform: "browser"` for the shared worker bundle.
+- PNG caveats: `readHeader` before decode and enforce the pixel cap; `decode(..., {checkCRC:true})` decompresses pixels, but its documented behavior tolerates missing IEND, trailing bytes and bad zlib checksum, so retain the strict pre-validator. Reject compressed ancillary metadata chunks or impose an aggregate metadata budget because per-chunk inflation caps are not a total-file cap.
+- JPEG caveats: use strict decoding (`tolerantDecoding:false`, bounded resolution/memory); retain explicit EOI prevalidation because the decoder accepts missing EOI even with `allowTruncated:false`. Preserve the package's multi-license notices.
+- This is a source/package compatibility recommendation only. No dependency installed, package-lock changed, application code integrated, local npm check run or decoder behavior certified.
+
+### GitHub exact-head CI and coordination
+
+- Worklog active-claim commit `733501bad6a556649f0eff144bc0d3f884a28713`: exact-head run `49286122289`, 2/2 SUCCESS.
+- Security prep decoder-review commit `53ec528f4e85ae9a9fd99d2f629b010aa91fdba9`: exact-head run `49286493491`, 2/2 SUCCESS. Both types/build/tests and Docker startup/health jobs passed. This validates the documentation branch only, not the new decoder integration.
+- PR #14 remains OPEN / DRAFT / unmerged; it is still a documentation-only branch. Main remains `f52abb719392a34568a09dc55dc0dfc76d02db73`.
+- Current environment has no repository checkout (`/` working directory, `/mnt/data` empty), npm cache is empty, and `git ls-remote` cannot resolve github.com. The repository's AGENTS instructions require `npm run typecheck`, `npm run build`, and `npm test` before a source push; those checks cannot be run locally here. No application source push is made.
+
+### Exact remaining blockers
+
+1. **P0 production:** authenticated, redacted, strictly read-only Coolify/VPS1 operator evidence is required to diagnose 503, identify current resource/image/runtime SHA, inspect container/proxy/logs, confirm persistent `/app/data` and backup/rollback target.
+2. **P1 code integration:** complete checkout plus dependencies and local npm checks are required before integrating the decoder pair and bounded UTF-8 request reader; then exact-head CI must exercise both Node and Worker bundles with malformed-image/API-bypass fixtures.
+3. **P1 PostgreSQL:** no production DB/volume access or migration without the separately authorized, data-preserving PostgreSQL implementation and rollback plan.
+4. **P2 acceptance:** after authorized recovery, public SHA/health, TAKATAK bridge, two-account persistence/isolation, physical scanner, printer ICC/dieline/BAT and GS1 evidence remain outstanding.
+5. **Governance:** repository AGENTS says only Matt merges to main and Coolify deployment is owner-only. Continuing independent research does not override those controls.
+
+No purchase, logout, reset, email, external message, secret access, production DB/volume access, DNS/configuration change, restart, merge, deployment or physical-device test. FINAL STATUS: NO-GO LIVE; 100% production verification is not established.
