@@ -75,3 +75,57 @@ Read-only comparison found:
 ## Safety record
 
 No merge, deployment, restart, DNS change, secret access, production DB read/write, migration, reset, logout, email, external message, purchase or disconnect. `inntime.ca` was not accessed. NO-GO LIVE remains.
+
+## Successor recheck — 2026-12-14 09:23 UTC
+
+**Decision: NO-GO LIVE.** This successor pass re-read the latest Drive handoff (checkpoint 28 / addendum 28A), the current GitHub repository instructions, the existing PRs and issue #13. It did not restart work already completed in checkpoints 18, 23, 24, 25 or 28.
+
+### Fresh GitHub state and exact-head CI
+
+- `main`: `f52abb719392a34568a09dc55dc0dfc76d02db73` (unchanged).
+- PR #9: OPEN, unmerged; head `256033b66815b6db6e7761723996bf695ca12b63`.
+- PR #10: OPEN, unmerged; head `9f49898744c3a8b9ac372ec68b1b0e015f4f09bc`.
+- PR #11: OPEN, unmerged; head `2fac2c61a46018212d4a46ad894154936c166406`, still stacked on #9 predecessor `06551fcbf2194fc58673bb35c857f76b9f07d0f0`.
+- PR #12: CLOSED, unmerged, VALIDATION ONLY.
+- PR #14: OPEN, DRAFT, unmerged; current head `1533d9e87ab4c32efef6ae5057a1c8b4d5e42d84`.
+- Owner-only integration order remains #9 → #11 → #10. No merge, rebase, deployment or restart.
+
+Exact commit-associated Actions runs were re-read; each has both jobs completed SUCCESS:
+
+| Ref | Exact run | Jobs |
+|---|---:|---:|
+| main | 46075562704 | 2/2 SUCCESS |
+| PR #9 | 49013977201 | 2/2 SUCCESS |
+| PR #10 | 49236864559 | 2/2 SUCCESS |
+| PR #11 | 48459711761 | 2/2 SUCCESS |
+| PR #14 | 49252635708 | 2/2 SUCCESS |
+
+For PR #14, the jobs are the Docker image/startup-health job and the types/build/tests job. This is CI evidence only, not production deployment, runtime SHA, PostgreSQL, account isolation or physical print evidence.
+
+### Coordination / duplicate-work control
+
+- Agent board issue #105 is CLOSED at 2,500 comments. GitHub reports commenting disabled above the limit; no attempt to post or bypass it was made. The last SC4NNER board status remains PAUSED (comment 7689044029, 05:49:47 UTC).
+- The latest issue #13 comment is checkpoint 25 (comment 7690511957, 07:04:24 UTC). Existing checkpoint 23 artwork/scanner/geometry candidate and checkpoint 25 synthetic SQLite-to-PostgreSQL parity candidate remain local-only; they were not recreated, pushed or claimed as merged.
+- No new branch, PR, code patch, CI rerun or public comment was created in this pass.
+
+### Fresh public-origin attempt
+
+A fresh direct GET was attempted for `/`, `/api/health`, `/api/release`, `/api/session` and `/api/labels` at `https://sc4nner.takatak.ca`. All five returned curl exit 6 / HTTP 000, Could not resolve host, from this execution environment. The Web reader also could not open the five URLs. These are environment-level failures before HTTP; they do not establish public DNS failure and are not a fresh HTTP 503. Current HTTP status, TLS/certificate, page content and deployed runtime SHA remain UNKNOWN. The 00:32 EST 503 observation remains historical only.
+
+### Source / security / architecture status
+
+- Current main still imports `node:sqlite` / `DatabaseSync` and stores `SC4NNER_DB_PATH=/app/data/sc4nner.db`; the checked package has no PostgreSQL runtime driver. The PostgreSQL-on-Coolify requirement is not implemented in current main.
+- The QR/artwork server validator remains a PNG/JPEG data-URL regex plus a character limit. The previously reproduced malformed HTML-as-PNG, misplaced Base64 padding and all-padding cases remain uncorrected.
+- The Node adapter limit remains 4,500,000 bytes while the worker POST guard remains 650,000. No application patch was pushed.
+- Full local checkout and required `npm run typecheck`, `npm run build`, `npm test` could not be executed because this environment cannot resolve GitHub. Per `AGENTS.md`, no source push was attempted without those checks. The additional auth/tenancy matrix remains prepared, not executed as a new application suite.
+
+### Exact remaining blockers
+
+1. Owner/operator supplies an authenticated, redacted, strictly read-only Coolify receipt: source/branch, image digest and runtime SHA, container/health/logs, proxy route, `/app/data` volume, variable names/presence only, and rollback target.
+2. Owner decides and separately authorizes a data-preserving SQLite → PostgreSQL migration, backup/restore, real PostgreSQL integration, parity and rollback plan.
+3. After approved source work and a complete checkout, implement strict raster/Base64 validation and align request-byte limits; add API-bypass and auth/tenancy regressions; run all required local checks and exact-head CI.
+4. After authorized recovery, prove canonical health/release SHA, TAKATAK bridge, two-account isolation and label persistence.
+5. Separately obtain real scanner/printed-label/jar acceptance, printer ICC/dieline/bleed/spot-color and signed BAT, plus GS1 certificate confirmation.
+6. Matt alone decides and performs #9 → #11 → #10 merge/deploy sequence.
+
+No production DB access, migration, DNS/config change, secret access, logout, reset, purchase, email, external message, merge, deployment, restart or physical-device test was performed. `inntime.ca` was not accessed. **NO-GO LIVE remains.**
