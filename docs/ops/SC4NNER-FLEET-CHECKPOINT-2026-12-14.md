@@ -233,7 +233,7 @@ A fresh exact-file comparison confirms the source trees diverged: SC4NNER/V1 `la
 
 ### Execution and coordination boundary
 
-The active container has Node 22.16.0, npm 10.9.2 and Git 2.47.3, but no repository checkout (`/` is the working directory and `/mnt/data` is empty). `git ls-remote https://github.com/takatakca/SC4NNER.git` still fails with DNS resolution error. Therefore no application code, dependencies, package lock, local npm typecheck/build/test or source patch was changed. The commits on PR #14 are documentation-only; exact-head CI is pending for its latest head.
+The active container has Node 22.16.0, npm 10.9.2 and Git 2.47.3, but no repository checkout (`/` is the working directory and `/mnt/data` is empty). `git ls-remote https://github.com/takatakca/SC4NNER.git` still fails with DNS resolution error. Therefore no application code, dependencies, package lock, local npm typecheck/build/test or source patch was changed. The commits on PR #14 are documentation-only. The preceding head `cfe9b6d809e6e74859324a52fe3c4ecff34e0bc0` passed exact-head run `49298594869` (2/2 SUCCESS); this latest fleet-note commit creates a new head whose exact-head CI must be checked before closure.
 
 The global board `foodhubca#105` remains CLOSED at 2,500 comments. Its latest SC4NNER status is PAUSED; no active claim was found there. Other Chat threads are not independently visible. No board bypass or comment was attempted. Coolify/VPS1 authenticated read-only inspection remains unavailable; no restart, deployment, merge, DNS/configuration change, secret access, production DB/volume access or physical-device test occurred.
 
