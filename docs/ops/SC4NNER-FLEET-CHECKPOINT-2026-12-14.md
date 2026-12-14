@@ -198,3 +198,43 @@ This is current external evidence, not the local container's DNS error. Because 
 5. **Governance:** repository AGENTS says only Matt merges to main and Coolify deployment is owner-only. Continuing independent research does not override those controls.
 
 No purchase, logout, reset, email, external message, secret access, production DB/volume access, DNS/configuration change, restart, merge, deployment or physical-device test. FINAL STATUS: NO-GO LIVE; 100% production verification is not established.
+
+
+## Successor continuation — 2026-12-14 — cross-origin 503 and repository reconciliation
+
+### Fresh public checks (cache bypass)
+
+Direct read-only fetches with `ttl=0` returned HTTP 503 on every requested URL:
+
+| Origin | Paths | Result |
+|---|---|---|
+| Canonical SC4NNER `https://sc4nner.takatak.ca` | `/`, `/api/health`, `/api/release`, `/api/session`, `/api/labels` | 5/5 HTTP 503 |
+| Historical provisional SC4NNER origin `https://wrvtkwi27yopptbhidsbm3jn.31.220.96.134.sslip.io` | `/`, `/api/health`, `/api/release` | 3/3 HTTP 503 |
+| TAKATAK V1 `https://takatak.ca` | `/`, `/api/health`, `/api/ready`, `/api/health/ready` | 4/4 HTTP 503 |
+
+All 12 direct requests returned `target_http_error`, status 503. No application JSON or `/api/release` payload was available, so the SC4NNER and V1 runtime SHAs remain UNKNOWN. The same symptom across three origins is consistent with a shared hosting/proxy/upstream failure, but it does not identify the cause. Do not infer a container, database, DNS, proxy or bridge root cause without operator logs and current Coolify state.
+
+### Fresh GitHub state and exact-head CI
+
+- SC4NNER `main`: `f52abb719392a34568a09dc55dc0dfc76d02db73`; exact push run `46075562704`, both jobs SUCCESS.
+- PR #9: OPEN/unmerged, head `256033b66815b6db6e7761723996bf695ca12b63`; run `49013977201`, 2/2 SUCCESS.
+- PR #10: OPEN/unmerged, head `9f49898744c3a8b9ac372ec68b1b0e015f4f09bc`; run `49236864559`, 2/2 SUCCESS.
+- PR #11: OPEN/unmerged, head `2fac2c61a46018212d4a46ad894154936c166406`, still stacked on #9's earlier base `06551fcbf2194fc58673bb35c857f76b9f07d0f0`; run `48459711761`, 2/2 SUCCESS. Compare confirms #9 is one documentation-only commit ahead of that base (three docs files); do not retarget or rebase before owner integration.
+- PR #12: CLOSED, unmerged, VALIDATION ONLY; run `49102033157`, 2/2 SUCCESS.
+- PR #14: OPEN/DRAFT/unmerged. Documentation-only successor commits now update `WORKLOG.md`, clarify the source-parity rule in `AGENTS.md`, record exact source divergence in `docs/ORIGINE.md`, and add the current PR #10 security-diff review to this security prep. Latest head at this checkpoint: `cb5c84da35cbd010e05cec23bd871c9de617b7c1`. Its exact-head run `49298209421` was QUEUED at the time of this read; the prior head `96fba907bd9493dd028cc05612a6d1400d5e1936` had run `49287214319`, 2/2 SUCCESS.
+
+### PR #10 security/auth delta
+
+PR #10's current diff is seven files. Its `index.html` update changes only sign-up help text from mobile/SMS to email code or Google; its `worker.mjs` update changes a comment only. The PR does not alter authentication/session logic, tenant isolation, QR artwork validation or request-body limits. Its live-origin statements in `DEPLOY.md` describe historical Dec 9 observations, not current proof. The #9 → #11 → #10 owner integration order remains unchanged.
+
+### Source-governance correction
+
+A fresh exact-file comparison confirms the source trees diverged: SC4NNER/V1 `label-config.ts` are 622/314 lines and `validation.ts` are 91/93 lines; both pairs have different Git blob SHAs. The PR #14 branch now clarifies in `AGENTS.md` that this is historical source lineage, not current parity, and records the exact blob comparison in `docs/ORIGINE.md`. No TAKATAK V1 file was changed.
+
+### Execution and coordination boundary
+
+The active container has Node 22.16.0, npm 10.9.2 and Git 2.47.3, but no repository checkout (`/` is the working directory and `/mnt/data` is empty). `git ls-remote https://github.com/takatakca/SC4NNER.git` still fails with DNS resolution error. Therefore no application code, dependencies, package lock, local npm typecheck/build/test or source patch was changed. The commits on PR #14 are documentation-only; exact-head CI is pending for its latest head.
+
+The global board `foodhubca#105` remains CLOSED at 2,500 comments. Its latest SC4NNER status is PAUSED; no active claim was found there. Other Chat threads are not independently visible. No board bypass or comment was attempted. Coolify/VPS1 authenticated read-only inspection remains unavailable; no restart, deployment, merge, DNS/configuration change, secret access, production DB/volume access or physical-device test occurred.
+
+**Disposition: NO-GO LIVE.** The production 503 is freshly confirmed across SC4NNER canonical, SC4NNER provisional and TAKATAK V1 origins. Root cause and runtime SHAs remain unknown. Owner-only Coolify inspection, PostgreSQL decision/migration approval, and physical scanner/printer acceptance remain outstanding.
