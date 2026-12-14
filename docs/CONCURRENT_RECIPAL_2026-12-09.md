@@ -106,3 +106,37 @@ Cette section actualise les prix et les capacités à partir des pages publiques
 - ReciPal Canadian nutrition labels (formats anglais/français/bilingues) : https://support.recipal.com/help/canadian-nutrition-labels
 - ReciPal own market comparison (limits package design; self-published, therefore not independent) : https://www.recipal.com/blog/features/best-food-software
 
+
+
+## Rafraîchissement indépendant du benchmark — 2026-12-14 01:50 EST
+
+Vérification ponctuelle des pages publiques officielles le 2026-12-14. Il s'agit d'une comparaison documentaire; aucun compte n'a été créé, aucun produit acheté, aucun essai payant effectué et aucune fonction non documentée n'est présumée.
+
+### ReciPal — capacités et tarifs affichés
+- La page officielle affiche **29 $ US par recette**, **59 $ US/mois** pour Business (49 $ US/mois avec facturation annuelle) et **129 $ US/mois** pour Business Plus (107 $ US/mois avec facturation annuelle). Les paliers indiquent respectivement 1 utilisateur/50 recettes par mois et 5 utilisateurs/recettes illimitées.
+- La page produit annonce l'analyse nutritionnelle calculée à partir des recettes, AI Jumpstart, ingrédients/allergènes générés, formats CFIA en français/anglais/bilingue, PDF/PNG, coût de revient, inventaire/traçabilité et génération UPC-A, EAN-13 et Code 128.
+- Le positionnement public reste celui d'un outil de nutrition, de recettes et d'opérations. Ne pas le présenter comme dépourvu de personnalisation; la page publique ne démontre pas le même studio multi-éléments tactile de SC4NNER.
+
+### Labelify — concurrent canadien complémentaire
+- La page officielle annonce une base de plus de 5 000 ingrédients, le calcul nutritionnel depuis une recette, les principaux formats canadiens, des tables bilingues et les symboles de face avant (FOP), avec PDF aux dimensions préparées pour l'impression.
+- La page de tarifs accessible affiche Personal **65 $ CA/mois**, Professional **145 $ CA/mois**, Business **265 $ CA/mois**, Enterprise sur devis. La page de tarifs est indexée depuis environ trois mois : traiter ces montants comme un relevé public à revalider avant toute décision de prix, pas comme un devis actuel garanti.
+- La FAQ précise que le produit calcule à partir des ingrédients saisis et n'est pas une analyse de laboratoire.
+
+### Qualité d'impression / benchmark opérationnel GS1 Canada
+- GS1 Canada propose une vérification des épreuves et des emballages finaux : emplacement, grossissement, zones de silence, correspondance HRI/données scannées, propriété du GTIN et profil de réflectance (contraste de bord, décodabilité, défauts). Les résultats sont notés de A à F et peuvent être accompagnés d'un certificat.
+- Conséquence pour SC4NNER : les préflights géométriques logiciels restent des avertissements préventifs; ils ne remplacent ni la lecture d'un scanner physique, ni un vérificateur de symboles, ni le BAT sur le pot fini. Le prototype de zones de silence/recouvrements décrit dans l'issue #13 ne doit pas être présenté comme une certification.
+
+### Conclusion comparative
+- ReciPal et Labelify sont plus avancés sur le calcul nutritionnel par recette, les ingrédients/allergènes et les formats réglementaires canadiens/FOP.
+- SC4NNER conserve une proposition distincte : studio complet de mise en page, éléments déplacés/redimensionnés/rotés, codes-barres, essai de lecture et lien en lecture seule à l'inventaire TAKATAK V1. Cette proposition reste conditionnée aux PR ouvertes et aux essais de production non certifiés.
+- Ne pas ajouter AI Jumpstart, calcul nutritionnel automatique, coûts, lots ou FOP sans décision explicite de Matt et règles de provenance des données. Ne jamais inventer une valeur ou revendiquer une conformité.
+- Aucun changement à l'ordre propriétaire #9 → #11 → #10; #12 demeure VALIDATION ONLY.
+
+### Sources publiques vérifiées
+- ReciPal — produit et fonctions : https://www.recipal.com/nutrition-label-software/
+- ReciPal — prix : https://www.recipal.com/pricing
+- Labelify — fonctions : https://labelify.ca/en
+- Labelify — prix : https://labelify.ca/en/pricing
+- Labelify — FAQ : https://labelify.ca/en/faq
+- GS1 Canada — Barcode Scan Verification : https://www.gs1ca.org/barcode-scan-verification/
+- GS1 Canada — Barcodes, couleurs, zones de silence et placement : https://gs1ca.org/barcodes/
