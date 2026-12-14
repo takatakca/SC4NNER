@@ -129,3 +129,33 @@ A fresh direct GET was attempted for `/`, `/api/health`, `/api/release`, `/api/s
 6. Matt alone decides and performs #9 → #11 → #10 merge/deploy sequence.
 
 No production DB access, migration, DNS/config change, secret access, logout, reset, purchase, email, external message, merge, deployment, restart or physical-device test was performed. `inntime.ca` was not accessed. **NO-GO LIVE remains.**
+## Successor continuation — 2026-12-14 11:08 UTC — PostgreSQL compatibility audit — NO-GO LIVE
+
+### Production blocker recheck
+
+The latest paired Drive record (Checkpoint 30 and Addendum 30A, modified 09:50 UTC) documents two cache-bypass public-origin passes returning HTTP 503 for all five canonical URLs: `/`, `/api/health`, `/api/release`, `/api/session`, `/api/labels`. This is newer evidence than the earlier environment-level curl exit 6 / HTTP 000 attempts. `/api/release` remains unavailable, so deployed runtime SHA is UNKNOWN. No authenticated read-only Coolify/VPS1 session or root-cause evidence is available; do not guess that the outage is caused by SQLite, the bridge token, the proxy or a missing volume.
+
+### Independent source-level PostgreSQL compatibility work
+
+- Added `docs/ops/SC4NNER-POSTGRESQL-ADAPTER-COMPATIBILITY-2026-12-14.md` on this existing documentation-only PR #14 branch. It inventories the current worker SQL and six tables, maps SQLite epoch-millisecond columns to PostgreSQL BIGINT, preserves payload/timestamp text semantics, defines the required D1-compatible adapter result and transaction contract, identifies synchronous SQLite-only `/api/release` and shutdown paths, and specifies isolated PostgreSQL CI/data-parity/rollback gates.
+- Source baseline re-read: main `f52abb719392a34568a09dc55dc0dfc76d02db73`; worker blob `a2570fafe77b242cefe03a2b9db1b382ac71f5ea`; server/app blob `af6881dffc0fe0bb09a657f63eae6622f09fbbf1`; server.mjs blob `ee1730decd11d0f3923b70856ac76381defcddc8`; package blob `09d373e77132a4729242381b558357fb425d2878`; CI workflow blob `e91f3a25a385c0d693f54c4c3f7586de71719dda`; SQLite migration journal blob `d3f15ceed26ea80eb7fa9b346821e358461fc4c5`.
+- New source finding: `/api/release` bypasses the D1 adapter and synchronously queries the raw SQLite handle; a PostgreSQL implementation must move this to the async adapter. The current app also synchronously opens/closes SQLite, so PG initialization and pool shutdown must be async.
+- New source finding: label creation checks `COUNT(*)` and inserts in separate operations; concurrent requests can exceed the 200-label limit. PostgreSQL will not fix this automatically. Treat as a separate invariant decision and add a concurrent test if the cap must be hard.
+- Current CI has no PostgreSQL service; the Docker smoke test currently starts with no database URL. A PG implementation needs an isolated synthetic Postgres service and PostgreSQL-backed health/release smoke test.
+- This was documentation/source analysis only. No PostgreSQL driver, adapter, migration, production data access or application code was added.
+
+### Exact-head CI and GitHub state
+
+- Existing pre-audit branch head `88eb4c61064391cf92166618bdf3670bab1b8857` passed run `49271554836`, 2/2 jobs, including `npm ci`, `npm run typecheck`, `npm run build`, `npm test`, Docker build and startup/health.
+- New documentation commit `99f508c36452e49778da1c2a71c16944c7f3d42d` passed exact-head run `49272124060`, 2/2 jobs; both the types/build/tests and Docker startup/health jobs completed SUCCESS.
+- PR #14 remains OPEN / DRAFT / unmerged. The existing PR scope remains documentation-only. PR #9/#10/#11 remain open/unmerged; #12 remains closed/unmerged VALIDATION ONLY. Owner merge order remains #9 → #11 → #10.
+- Board #105 remains CLOSED at 2,500 comments; no public board claim/comment or bypass was attempted. No overlapping #23 artwork/scanner candidate or #25 synthetic parity candidate was recreated.
+
+### Remaining blockers
+
+1. **Production:** owner/operator must provide authenticated, redacted, strictly read-only Coolify evidence for the 503 root cause, resource/image/runtime SHA, container health/logs, proxy route, `/app/data` volume and rollback target.
+2. **Database:** Matt must decide and separately authorize a data-preserving SQLite → PostgreSQL implementation and migration plan before any production DB or volume operation.
+3. **Application:** after a complete local checkout and owner-approved source scope, implement strict QR raster/Base64 validation, align the 4,500,000 / 650,000 body limits, add auth/tenancy regressions, and resolve the 200-label concurrency invariant.
+4. **Acceptance:** after authorized recovery, prove public release SHA, TAKATAK bridge, two-account isolation/persistence, physical scanner, print/BAT and GS1 evidence.
+
+No purchase, email, external message, logout, reset, secret access, DNS/configuration change, production DB read/write, merge, deployment, restart or physical-device test. **NO-GO LIVE remains.**
