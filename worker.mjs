@@ -25,6 +25,63 @@ const safeEqualText = (a, b) => {
     diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return diff === 0;
 };
+const bodyError = (status, code, limitBytes, observedBytes) =>
+  Object.assign(new Error(code), {
+    status,
+    code,
+    ...(Number.isFinite(limitBytes) ? { limitBytes } : {}),
+    ...(Number.isFinite(observedBytes) ? { observedBytes } : {}),
+  });
+export async function readBoundedUtf8RequestText(req, maxBytes) {
+  const declared = req.headers.get("Content-Length");
+  if (declared && /^\d+$/.test(declared)) {
+    const declaredBytes = Number(declared);
+    if (Number.isSafeInteger(declaredBytes) && declaredBytes > maxBytes)
+      throw bodyError(413, "BODY_TOO_LARGE", maxBytes, declaredBytes);
+  }
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk =
+        value instanceof Uint8Array ? value : new Uint8Array(value);
+      size += chunk.byteLength;
+      if (size > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // Le dépassement reste prioritaire sur une erreur d'annulation.
+        }
+        throw bodyError(413, "BODY_TOO_LARGE", maxBytes, size);
+      }
+      chunks.push(chunk);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Aucun effet sur la classification de la requête.
+    }
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw bodyError(400, "INVALID_UTF8");
+  }
+}
+const isJsonContentType = (value) =>
+  typeof value === "string" &&
+  value.split(";", 1)[0].trim().toLowerCase() === "application/json";
 // Une adresse TAKATAK V1 : https obligatoire, sauf localhost (essais en local).
 const httpsUrl = (raw) => {
   try {
@@ -149,10 +206,17 @@ export default {
       )
         return response({ error: "Non autorisé." }, 401);
       let data = null;
+      let raw = "";
       try {
-        const raw = await req.text();
-        if (raw.length > 4096)
+        raw = await readBoundedUtf8RequestText(req, 4_096);
+      } catch (error) {
+        if (error?.status === 413)
           return response({ error: "Requête trop volumineuse." }, 413);
+        if (error?.status === 400)
+          return response({ error: "JSON invalide." }, 400);
+        throw error;
+      }
+      try {
         data = JSON.parse(raw);
       } catch {
         return response({ error: "JSON invalide." }, 400);
@@ -439,22 +503,31 @@ export default {
           `${SESSION_COOKIE}=${secret}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`,
         ]);
       }
-      let body = null;
-      if (req.method === "POST") {
-        if (!req.headers.get("Content-Type")?.startsWith("application/json"))
-          return response({ error: "JSON requis." }, 415);
-        if (Number(req.headers.get("Content-Length") || 0) > 650000)
-          return response({ error: "Fichier trop volumineux." }, 413);
-        const raw = await req.text();
-        if (raw.length > 650000)
-          return response({ error: "Fichier trop volumineux." }, 413);
-        body = JSON.parse(raw);
-      }
       if (!session)
         return response(
           { error: "Connectez-vous pour accéder à vos étiquettes." },
           401,
         );
+      let body = null;
+      if (req.method === "POST") {
+        if (!isJsonContentType(req.headers.get("Content-Type")))
+          return response({ error: "JSON requis." }, 415);
+        let raw = "";
+        try {
+          raw = await readBoundedUtf8RequestText(req, 4_500_000);
+        } catch (error) {
+          if (error?.status === 413)
+            return response({ error: "Fichier trop volumineux." }, 413);
+          if (error?.status === 400)
+            return response({ error: "JSON invalide." }, 400);
+          throw error;
+        }
+        try {
+          body = JSON.parse(raw);
+        } catch {
+          return response({ error: "JSON invalide." }, 400);
+        }
+      }
       if (path === "/api/logout" && req.method === "POST") {
         await env.DB.prepare("DELETE FROM sessions WHERE token=? AND owner=?")
           .bind(token, session.owner)
