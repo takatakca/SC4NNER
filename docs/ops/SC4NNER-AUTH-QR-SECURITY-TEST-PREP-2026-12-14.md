@@ -235,3 +235,16 @@ Do not import `@pdf-lib/upng` directly just because it is already nested under `
 This session has no complete repository checkout (`/` is the container working directory and `/mnt/data` is empty), and npm cache is empty. `git ls-remote https://github.com/takatakca/SC4NNER.git` failed with DNS resolution error 128; public-origin curl probes also failed locally with exit 6. Therefore no dependency install, local npm checks, package-lock change, source integration or code push is claimed. This section records a source-based candidate selection only; remote PR CI will validate this documentation-only update, not the new decoder behavior.
 
 The global coordination issue foodhubca#105 remains closed at 2,500 comments; no claim/comment or bypass was attempted. SC4NNER issue #15 remains OPEN and has no comments. The standalone candidate remains 9/9 but is not a full raster decoder until these packages (or another approved decoder) are integrated and exercised.
+
+
+## Successor review — PR #10 delta — 2026-12-14 13:20 UTC
+
+A fresh exact-head review of PR #10 confirms it remains OPEN and unmerged at `9f49898744c3a8b9ac372ec68b1b0e015f4f09bc`. Its current diff contains seven files. The authentication-facing source changes are explanatory copy only:
+
+- `index.html` changes the sign-up instruction from mobile/SMS to email code or Google, without changing the auth flow.
+- `worker.mjs` changes one comment to describe the same email/Google sign-up route. The PR blob is `8f343561b43447fc327e7bf82350ae3b26f278bf`; main's blob is `a2570fafe77b242cefe03a2b9db1b382ac71f5ea`. The PR patch contains no executable auth, session, tenant, QR-upload or image-validation change in this file.
+- `DEPLOY.md`, `WORKLOG.md`, `docs/TAKATAK_V1_BRIDGE.md` and the dated competitor/security note are documentation updates. The live statements in the deployment note are historical Dec 9 observations, not current production evidence.
+
+Therefore PR #10 does not resolve the QR/image validator or request-body limit findings in this document. Current main still uses the server-side PNG/JPEG data-URL predicate and the separate 650,000-byte Worker POST cap; the Node adapter's 4,500,000-byte cap remains a separate limit. The strict decoder and UTF-8 byte-limit alignment remain unimplemented and untested in the application. No production auth, real account, V1 write, QR upload or session was exercised.
+
+This is a static patch/source review only. PR #10 remains owner-integrated in the existing #9 → #11 → #10 order; no retarget, merge or deployment was performed.
