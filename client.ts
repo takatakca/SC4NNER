@@ -16,6 +16,7 @@ import { upcA } from "./src/barcodes";
 import { cutLineSvg, labelPdf } from "./src/label-pdf";
 import { quebecRequirements } from "./src/quebec-requirements";
 import { NUTRITION_FACT_KEYS } from "./src/nutrition-facts";
+import { nutritionSymbolReminder } from "./src/nutrition-symbol";
 const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
 type SavedLabel = {
   id: string;
@@ -190,6 +191,7 @@ function configToForm() {
   }
   for (const k of NUTRITION_FACT_KEYS)
     $(`nf-${k}`).value = config.nutritionFacts?.[k] ?? "";
+  renderSymbolReminder();
   $("bestBefore").disabled = config.noBestBefore;
   renderLogo();
   renderReviews();
@@ -443,8 +445,21 @@ $("inventory-use").onclick = () => {
     "Produit de l’inventaire chargé. Vérifiez les mentions, puis sauvegardez.";
   void preview();
 };
+// Rappel facultatif du symbole sur le devant de l'emballage : il lit les %
+// saisis dans le formulaire, ne bloque rien et n'est pas sauvegardé.
+function renderSymbolReminder() {
+  const facts = Object.fromEntries(
+    NUTRITION_FACT_KEYS.map((k) => [k, $(`nf-${k}`).value]),
+  ) as Record<(typeof NUTRITION_FACT_KEYS)[number], string>;
+  $("nf-symbol-reminder").textContent = nutritionSymbolReminder(
+    facts,
+    $("nf-symbol-category").value,
+  ).message;
+}
+$("nf-symbol-category").addEventListener("change", renderSymbolReminder);
 $("editor").addEventListener("input", (event) => {
   const target = event.target as HTMLInputElement;
+  if (target.id?.startsWith("nf-")) renderSymbolReminder();
   if (
     inventoryLink &&
     ((target.id === "sku" &&

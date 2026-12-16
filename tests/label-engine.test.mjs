@@ -327,3 +327,49 @@ test("imprimeur : images CMJN et masque de transparence", async (t) => {
   assert.equal(mask.dict.get(PDFName.of("ColorSpace")), PDFName.of("DeviceGray"));
   assert.deepEqual([...decodePDFRawStream(mask).decode()], [128]);
 });
+
+test("symbole sur le devant de l'emballage : rappel fondé sur les % saisis seulement", async () => {
+  const { nutritionSymbolReminder, symbolState, symbolCategoryInput, SYMBOL_THRESHOLDS } =
+    await import("../dist/engine/nutrition-symbol.js");
+  const { emptyNutritionFacts } = await import(
+    "../dist/engine/nutrition-facts.js"
+  );
+  const facts = (o) => ({ ...emptyNutritionFacts(), ...o });
+  // Seuils publiés par Santé Canada (guide pour l'industrie, tableau 4.1).
+  assert.deepEqual(SYMBOL_THRESHOLDS, { general: 15, small: 10, mainDish: 30 });
+  // Rien de saisi : aucun message, rien d'inventé.
+  const none = nutritionSymbolReminder(facts({}));
+  assert.equal(none.message, "");
+  assert.equal(none.reached, false);
+  // Seuil général : 15 % atteint (>=), 14,9 % non.
+  let r = nutritionSymbolReminder(facts({ sugarsDv: "17", sodiumDv: "14,9" }));
+  assert.equal(r.threshold, 15);
+  assert.deepEqual(
+    r.nutrients.map((n) => [n.key, n.state]),
+    [["saturated", "missing"], ["sugars", "reached"], ["sodium", "below"]],
+  );
+  assert.match(r.message, /atteint pour : sucres\./);
+  assert.match(r.message, /Aucun % saisi pour : gras saturés\./);
+  assert.match(r.message, /Rappel seulement/);
+  assert.doesNotMatch(r.message, /conforme/i);
+  // Petite quantité de référence : 10 %.
+  r = nutritionSymbolReminder(
+    facts({ saturatedTransDv: "3", sugarsDv: "12", sodiumDv: "10" }),
+    "small",
+  );
+  assert.match(r.message, /seuil de 10 % .* atteint pour : sucres et sodium\./);
+  // Plat principal : 30 %.
+  r = nutritionSymbolReminder(facts({ sugarsDv: "29", sodiumDv: "30" }), "mainDish");
+  assert.deepEqual(r.nutrients.map((n) => n.state), ["missing", "below", "reached"]);
+  // Sous tous les seuils : dit-le sans rien promettre.
+  r = nutritionSymbolReminder(
+    facts({ saturatedTransDv: "<1", sugarsDv: "0", sodiumDv: "2" }),
+  );
+  assert.equal(r.reached, false);
+  assert.match(r.message, /aucun n'atteint le seuil de 15 %/);
+  // « <20 » ne permet pas de trancher : jamais deviné.
+  assert.equal(symbolState("<20", 15), "unclear");
+  assert.equal(symbolState("<15", 15), "below");
+  assert.equal(symbolState("15", 15), "reached");
+  assert.equal(symbolCategoryInput("autre"), "general");
+});

@@ -12,6 +12,7 @@ await build({
     "src/label-layout.ts",
     "src/label-pdf.ts",
     "src/nutrition-facts.ts",
+    "src/nutrition-symbol.ts",
   ],
   outdir: "dist/engine",
   bundle: true,

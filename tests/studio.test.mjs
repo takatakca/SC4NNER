@@ -610,6 +610,20 @@ test("studio : tableau nutritif généré saisi, posé, sauvegardé, relu et imp
   type("nf-calories", "60");
   type("nf-sugars", "17");
   type("nf-sugarsDv", "17");
+  // Rappel facultatif du symbole sur le devant de l'emballage : il suit les
+  // % saisis et le type de produit choisi, sans rien bloquer.
+  const reminder = () => d.querySelector("#nf-symbol-reminder").textContent;
+  assert.match(reminder(), /seuil de 15 % .* atteint pour : sucres\./);
+  assert.match(reminder(), /Aucun % saisi pour : gras saturés et sodium\./);
+  d.querySelector("#nf-symbol-category").value = "mainDish";
+  d.querySelector("#nf-symbol-category").dispatchEvent(
+    new w.Event("change", { bubbles: true }),
+  );
+  assert.match(reminder(), /aucun n'atteint le seuil de 30 %/);
+  d.querySelector("#nf-symbol-category").value = "general";
+  d.querySelector("#nf-symbol-category").dispatchEvent(
+    new w.Event("change", { bubbles: true }),
+  );
   d.querySelector("#free-mode").click();
   await wait(() => !d.querySelector("#free-tools").hidden);
   d.querySelector("#add-nutrition-table").click();
@@ -650,6 +664,10 @@ test("studio : tableau nutritif généré saisi, posé, sauvegardé, relu et imp
   d.querySelector("#saved").dispatchEvent(new w.Event("change"));
   await wait(() => d.querySelector("#nf-sugars").value === "17");
   assert.equal(d.querySelector("#nf-servingEn").value, "1 tbsp (21 g)");
+  assert.match(
+    d.querySelector("#nf-symbol-reminder").textContent,
+    /atteint pour : sucres\./,
+  );
   await wait(() =>
     [...d.querySelectorAll("#preview svg text")].some(
       (t) => t.textContent === "Nutrition Facts",
