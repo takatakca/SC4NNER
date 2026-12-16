@@ -135,3 +135,20 @@ serve la route `POST /api/experiences/sc4nner/inventory` (PR compagnon
 dans takatak-v1) et que les deux apps soient redéployées après fusion
 des deux PR. La variable optionnelle `TAKATAK_SC4NNER_INVENTORY_URL`
 ne sert que si V1 publie le catalogue à une autre adresse.
+
+## 11. Connaissances et tableau nutritif généré (2026-12-08)
+
+Rien à configurer : aucune variable nouvelle, aucune migration (les
+valeurs du tableau sont gardées dans le modèle d'étiquette, comme le
+reste). Après fusion de la PR et **Redeploy** dans Coolify :
+
+1. **Connaissances** : ouvrir le studio, déplier « Connaissances
+   TAKATAK », chercher un mot (ex. « inventaire »). Des références
+   s'affichent avec leur lien source, ou le message « Aucune référence ».
+   Le catalogue public ne couvre pas encore les règles d'étiquetage.
+2. **Tableau nutritif généré** : dans « Mentions alimentaires › Tableau
+   nutritif généré », saisir les valeurs de la fiche nutritionnelle du
+   produit (rien n'est calculé ni inventé). Passer en mode libre,
+   cliquer **Tableau nutritif**, le placer, **Sauvegarder**, puis
+   télécharger le PDF. Faire vérifier format, arrondis et taille des
+   caractères avant la vente : le studio ne certifie rien.

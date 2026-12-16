@@ -15,6 +15,7 @@ import {
 import { upcA } from "./src/barcodes";
 import { labelPdf } from "./src/label-pdf";
 import { quebecRequirements } from "./src/quebec-requirements";
+import { NUTRITION_FACT_KEYS } from "./src/nutrition-facts";
 const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
 type SavedLabel = {
   id: string;
@@ -160,6 +161,9 @@ function formToConfig() {
           ? Number(el.value)
           : el.value;
   }
+  // Valeurs du tableau nutritif généré : copiées telles quelles.
+  for (const k of NUTRITION_FACT_KEYS)
+    config.nutritionFacts[k] = $(`nf-${k}`).value;
   for (const r of quebecRequirements) {
     config.quebec.items[r.key] = {
       status: $(`review-${r.key}`).value as
@@ -184,6 +188,8 @@ function configToForm() {
         (config as unknown as Record<string, unknown>)[f] ?? "",
       );
   }
+  for (const k of NUTRITION_FACT_KEYS)
+    $(`nf-${k}`).value = config.nutritionFacts?.[k] ?? "";
   $("bestBefore").disabled = config.noBestBefore;
   renderLogo();
   renderReviews();
@@ -634,6 +640,7 @@ const KIND_NAMES: Record<PlacedElement["kind"], string> = {
   barcodeImage: "Code-barres / QR en image",
   image: "Image",
   text: "Texte",
+  nutritionTable: "Tableau nutritif généré",
 };
 const clampMm = (v: number, min: number, max: number) =>
   Math.round(Math.min(max, Math.max(min, v)) * 10) / 10;
@@ -801,7 +808,11 @@ function renderElProps() {
     </div>
     <div class="row">
       <label>Largeur (mm)<input id="el-w" type="number" step="1" min="8" value="${el.widthMm}"></label>
-      <label>Rotation<button id="el-rotate" type="button" style="margin-top:6px">Tourner (actuel : ${el.rotation}°)</button></label>
+      ${
+        el.kind === "nutritionTable"
+          ? `<p class="muted" style="margin:6px 0 0">Le tableau reste droit. Ses valeurs se saisissent dans « Mentions alimentaires › Tableau nutritif généré ».</p>`
+          : `<label>Rotation<button id="el-rotate" type="button" style="margin-top:6px">Tourner (actuel : ${el.rotation}°)</button></label>`
+      }
     </div>
     ${
       el.kind === "text"
@@ -959,6 +970,22 @@ $("add-nutrition").onclick = () => {
     widthMm: config.nutritionWidthMm,
   });
 };
+$("add-nutrition-table").onclick = () => {
+  addElement({
+    ...blankElement("nutritionTable"),
+    x: 4,
+    y: 4,
+    widthMm: 50,
+  });
+  const details = document.getElementById("nutrition-facts") as
+    | HTMLDetailsElement
+    | null;
+  if (details) {
+    details.open = true;
+    const parent = details.parentElement?.closest("details");
+    if (parent) parent.open = true;
+  }
+};
 $("add-barcode").onclick = () =>
   addElement({
     ...blankElement("barcode"),
@@ -1085,6 +1112,72 @@ window.addEventListener("pointerup", (evt) => {
   renderElProps();
   void preview();
 });
+// Panneau « Connaissances » (issue #5) : affiche telles quelles les
+// références publiques renvoyées par GET /api/knowledge (titre, extrait,
+// lien source). Rien n'est recopié dans l'étiquette ; un échec ou une
+// liste vide ne bloque jamais le studio.
+type KnowledgeResult = {
+  title: string;
+  section: string;
+  excerpt: string;
+  source_url: string;
+};
+const KNOWLEDGE_SOURCE = "https://github.com/takatakca/knowledgeAI/";
+($("knowledge-form") as unknown as HTMLFormElement).onsubmit = async (evt) => {
+  evt.preventDefault();
+  const q = $("knowledge-q").value.trim().slice(0, 80);
+  const list = $("knowledge-results");
+  const status = $("knowledge-status");
+  list.replaceChildren();
+  if (!q) {
+    status.textContent = "Tapez un mot à rechercher.";
+    return;
+  }
+  status.textContent = "Recherche…";
+  try {
+    const data = await api<{
+      ok: boolean;
+      total: number;
+      results: KnowledgeResult[];
+    }>("knowledge?q=" + encodeURIComponent(q) + "&limit=5");
+    const results = (Array.isArray(data.results) ? data.results : []).filter(
+      (r) =>
+        typeof r.source_url === "string" &&
+        r.source_url.startsWith(KNOWLEDGE_SOURCE),
+    );
+    if (!data.ok) {
+      status.textContent =
+        "Le catalogue de connaissances ne répond pas pour l’instant.";
+      return;
+    }
+    status.textContent = results.length
+      ? `${results.length} référence(s) trouvée(s).`
+      : "Aucune référence trouvée pour cette recherche.";
+    for (const r of results) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = r.source_url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = r.title || r.source_url;
+      li.append(a);
+      if (r.section) {
+        const tag = document.createElement("span");
+        tag.className = "muted";
+        tag.textContent = ` · ${r.section}`;
+        li.append(tag);
+      }
+      if (r.excerpt) {
+        const p = document.createElement("p");
+        p.textContent = r.excerpt;
+        li.append(p);
+      }
+      list.append(li);
+    }
+  } catch (e) {
+    status.textContent = errorMessage(e);
+  }
+};
 configToForm();
 const authMessages: Record<string, string> = {
   invalid:
