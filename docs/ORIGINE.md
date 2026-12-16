@@ -57,6 +57,7 @@ Nouvel écart, toujours sans report dans `takatak-v1/src/lib/inventory` (branche
 - **Tableau de la valeur nutritive généré** : nouveau fichier `src/nutrition-facts.ts` (saisie validée, lignes du tableau bilingue, aucune valeur calculée ni inventée), champ de configuration `nutritionFacts`, genre d'élément placé `nutritionTable` dessiné en traits et textes vectoriels par `nutritionTableElements` (`label-layout.ts`), toujours droit.
 - `labelReadiness` : l'option « Tableau approuvé fourni » n'affiche plus le rappel si des valeurs ont été saisies pour le tableau généré (rappel facultatif, jamais bloquant).
 - `build.mjs` empaquette aussi `src/nutrition-facts.ts` dans `dist/engine/`.
+- **Rappel du symbole sur le devant de l'emballage** (branche `taktak/symbole-nutritionnel-20261216`, 2026-12-16) : nouveau fichier `src/nutrition-symbol.ts`, sans équivalent dans `takatak-v1/src/lib/inventory`. Il ne change aucun fichier partagé du moteur ; `build.mjs` l'empaquette dans `dist/engine/`.
 
 À reporter dans V1 lors d'une passe dédiée, si le propriétaire le demande.
 

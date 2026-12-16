@@ -158,3 +158,12 @@ reste). Après fusion de la PR et **Redeploy** dans Coolify :
 Dans le studio, ouvrez « Fichiers pour l’imprimeur ». Téléchargez le PDF CMJN et le contour SVG à partir du même modèle, puis vérifiez que les dimensions du TrimBox et du tracé correspondent à celles du modèle. Le tracé est rectangulaire. Le PDF contient une seule étiquette, au format et dans l’orientation du studio. Le SVG garde le tracé séparé du visuel et réserve une marge de visualisation de 0,5 mm de chaque côté.
 
 Le mode CMJN générique utilise DeviceCMYK sans profil ICC ni fond perdu. Avant production, demandez à l’imprimeur ses cotes, son gabarit, son profil ICC et ses exigences de fond perdu et de ton direct, puis faites un BAT. Vérifiez la taille réelle, les images, les transparences, le tableau nutritionnel et la lecture GS1. Pour le tableau, utiliser les données du produit et vérifier le modèle officiel de l’ACIA applicable.
+
+## Rappel du symbole sur le devant de l'emballage (2026-12-16)
+
+Dans « Tableau nutritif généré », un choix « type de produit » et un rappel disent si les % de la valeur quotidienne **saisis** atteignent le seuil publié par Santé Canada pour les gras saturés, les sucres ou le sodium (15 % en général, 10 % pour une quantité de référence de 30 g ou 30 mL ou moins, 30 % pour un plat principal).
+
+- C'est un rappel facultatif : il ne bloque rien, n'est pas sauvegardé et n'apparaît pas sur l'étiquette.
+- Le studio ne calcule aucun %, ne dessine pas le symbole et ne juge pas les exemptions. Le symbole officiel se télécharge chez Santé Canada et se pose comme une image libre.
+- Aucune variable, aucune migration. Essai après déploiement : saisir « Sucres (% VQ) » = 17, lire « atteint pour : sucres » ; passer à « Plat principal », lire « aucun n'atteint le seuil de 30 % ».
+- Pas vérifié en ligne : le site répondait 503 le 2026-12-16.
