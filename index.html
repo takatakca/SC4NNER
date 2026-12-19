@@ -624,6 +624,22 @@ MIELAISSA.CA</textarea
                   <label>Fer (mg)<input id="nf-iron" data-nf="iron" inputmode="decimal" maxlength="8" /></label>
                   <label>Fer (% VQ)<input id="nf-ironDv" data-nf="ironDv" inputmode="decimal" maxlength="8" /></label>
                 </div>
+                <label
+                  >Symbole sur le devant de l’emballage — type de produit
+                  (rappel facultatif)<select id="nf-symbol-category">
+                    <option value="general">Aliment préemballé en général — seuil de 15 % VQ</option>
+                    <option value="small">Quantité de référence de 30 g ou 30 mL ou moins — seuil de 10 % VQ</option>
+                    <option value="mainDish">Plat principal, quantité de référence de 200 g ou plus — seuil de 30 % VQ</option>
+                  </select></label
+                >
+                <p id="nf-symbol-reminder" class="muted" aria-live="polite"></p>
+                <a
+                  href="https://www.canada.ca/content/dam/hc-sc/documents/services/food-nutrition/legislation-guidelines/guidance-documents/front-package-nutrition-symbol-labelling-industry/industrie-etiquetage-symbole-nutritionnel-devant-emballage.pdf"
+                  target="_blank"
+                  rel="noopener"
+                  >Guide de Santé Canada pour l’industrie : symbole nutritionnel
+                  sur le devant de l’emballage (PDF)</a
+                >
               </details>
               <div id="quebec"></div>
               <label class="check"
