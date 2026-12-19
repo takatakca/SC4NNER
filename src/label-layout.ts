@@ -8,6 +8,14 @@ import {
   type LabelProduct,
   type PlacedElement,
 } from "./label-config";
+import {
+  NUTRITION_DV_HEADER,
+  NUTRITION_FOOTNOTE,
+  NUTRITION_TITLE,
+  nutritionRows,
+  servingLine,
+  type NutritionFacts,
+} from "./nutrition-facts";
 export const POINTS_PER_MM = 72 / 25.4;
 /** RSAC schedule 6. The packaging reviewer determines the applicable PSE. */
 export function minimumDeclarationHeightMm(areaCm2: number): number {
@@ -176,6 +184,101 @@ function linesFor(
   return result;
 }
 /**
+ * Tableau de la valeur nutritive généré, en traits et textes vectoriels.
+ * Les valeurs viennent telles quelles de la saisie de l'utilisateur
+ * (`nutrition-facts.ts`) ; tout se met à l'échelle de la largeur choisie
+ * (référence 50 mm). Toujours droit : la rotation n'est pas appliquée à
+ * ce bloc, pour garder un tableau lisible d'un seul tenant.
+ */
+export function nutritionTableElements(
+  facts: NutritionFacts,
+  x: number,
+  y: number,
+  requestedWidthMm: number,
+  font: { normal: PDFFont; bold: PDFFont },
+  id?: string,
+): { elements: LabelElement[]; width: number; height: number } {
+  const width = Math.max(35, requestedWidthMm);
+  const s = width / 50;
+  const pad = 1.2 * s;
+  const inner = width - 2 * pad;
+  const ink = "#000000";
+  const body = 2.1 * s;
+  const small = 1.6 * s;
+  const title = 3.4 * s;
+  const out: LabelElement[] = [];
+  const rule = (yy: number, h: number) =>
+    out.push({ kind: "rect", id, x: x + pad, y: yy, width: inner, height: h, colour: ink });
+  const text = (tx: number, ty: number, t: string, size: number, bold: boolean) =>
+    out.push({ kind: "text", id, x: tx, y: ty, text: t, size, bold, colour: ink });
+  const right = (ty: number, t: string, size: number, bold: boolean) =>
+    text(
+      x + width - pad - (bold ? font.bold : font.normal).widthOfTextAtSize(t, size),
+      ty,
+      t,
+      size,
+      bold,
+    );
+  // Fond blanc d'abord, pour rester lisible sur un fond coloré.
+  out.push({ kind: "rect", id, x, y, width, height: 0, colour: "#ffffff" });
+  let cy = y + pad;
+  for (const line of NUTRITION_TITLE) {
+    cy += title;
+    text(x + pad, cy, line, title, true);
+    cy += 0.3 * s;
+  }
+  cy += body * 1.2;
+  text(x + pad, cy, servingLine(facts), body, false);
+  cy += 0.8 * s;
+  rule(cy, 0.25 * s);
+  cy += 0.25 * s + body * 1.2;
+  const cal = facts.calories ? `Calories ${facts.calories}` : "Calories";
+  text(x + pad, cy, cal, body * 1.15, true);
+  right(cy - body * 0.1, NUTRITION_DV_HEADER, small, false);
+  cy += 0.8 * s;
+  rule(cy, 0.9 * s);
+  cy += 0.9 * s;
+  const rows = nutritionRows(facts);
+  for (const row of rows) {
+    if (row.kind === "rule") {
+      const h = row.weight === "thick" ? 0.9 * s : row.weight === "medium" ? 0.5 * s : 0.2 * s;
+      cy += 0.6 * s;
+      rule(cy, h);
+      cy += h;
+      continue;
+    }
+    cy += body * 1.15;
+    const lx = x + pad + (row.indent ? 2.5 * s : 0);
+    const labelFont = row.bold ? font.bold : font.normal;
+    text(lx, cy, row.label, body, row.bold);
+    if (row.amount)
+      text(
+        lx + labelFont.widthOfTextAtSize(row.label, body) + 0.9 * s,
+        cy,
+        row.amount,
+        body,
+        false,
+      );
+    if (row.dv) right(row.joinNext ? cy + body * 0.6 : cy, row.dv, body, true);
+  }
+  cy += 0.4 * s;
+  for (const line of linesFor(NUTRITION_FOOTNOTE, font.normal, small, inner)) {
+    cy += small * 1.25;
+    text(x + pad, cy, line, small, false);
+  }
+  const height = cy + pad - y;
+  // Cadre : fond blanc à la bonne hauteur, puis quatre traits.
+  out[0] = { kind: "rect", id, x, y, width, height, colour: "#ffffff" };
+  const b = 0.3 * s;
+  out.push(
+    { kind: "rect", id, x, y, width, height: b, colour: ink },
+    { kind: "rect", id, x, y: y + height - b, width, height: b, colour: ink },
+    { kind: "rect", id, x, y, width: b, height, colour: ink },
+    { kind: "rect", id, x: x + width - b, y, width: b, height, colour: ink },
+  );
+  return { elements: out, width, height };
+}
+/**
  * Canevas libre du studio visuel : chaque élément posé par l'utilisateur
  * est dessiné exactement où il l'a mis (position, largeur, rotation
  * sauvegardées dans le modèle). Aucune disposition automatique, aucun
@@ -238,6 +341,27 @@ function buildCanvasScene(
         height,
         rotation: el.rotation,
         missing: lines.length === 0,
+      });
+      continue;
+    }
+    if (el.kind === "nutritionTable") {
+      const table = nutritionTableElements(
+        config.nutritionFacts,
+        el.x,
+        el.y,
+        el.widthMm,
+        font,
+        el.id,
+      );
+      scene.elements.push(...table.elements);
+      scene.boxes.push({
+        id: el.id,
+        kind: el.kind,
+        x: el.x,
+        y: el.y,
+        width: table.width,
+        height: table.height,
+        rotation: 0,
       });
       continue;
     }
