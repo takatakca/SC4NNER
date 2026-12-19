@@ -339,7 +339,7 @@ export default {
       }
       // Connexion TAKATAK V1 : /auth/start lance TAKATAK, /auth/callback
       // échange le code unique contre une session. L'inscription se fait
-      // sur takatak.ca (mobile + code SMS) ; ici, on ne crée aucun compte.
+      // sur takatak.ca (code par courriel ou Google) ; ici, on ne crée aucun compte.
       if (path === "/auth/start" && req.method === "GET") {
         if (!v1Ready)
           return response(
