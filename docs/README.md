@@ -11,6 +11,8 @@
 | `TAKATAK_INVENTORY_RETAIL_EDI.md` | Vendre chez un détaillant : EDI, ce qui manque, fournisseurs étudiés |
 | `PUBLICATION_SITES_2026-10-20.md` | Historique : première publication sur l'ancien hébergement, enregistrements DNS prévus à l'époque |
 | `ORIGINE.md` | D'où vient chaque fichier de ce dépôt |
+| `ORDRE-FUSION.md` | Ordre de fusion proposé des PR ouvertes, vérifié en local |
+| `BLOCAGES.md` | Blocages notés par les agents, et qui peut les lever |
 
 Les guides sont repris tels quels de `takatak-v1`. Quand ils nomment un chemin de V1 (`public/inventory`, `docs/inventory-quebec-templates`, `src/lib/inventory`), la table de `ORIGINE.md` donne le chemin équivalent ici.
 

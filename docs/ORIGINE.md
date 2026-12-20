@@ -4,6 +4,8 @@ Source : `takatakca/takatak-v1`, PR #218 « feat(inventory): add owned product, 
 
 ## Fichiers repris
 
+Ce tableau décrit la copie initiale. Les écarts constatés ensuite sont consignés plus bas.
+
 | Ici | Dans takatak-v1 | Changement |
 |---|---|---|
 | `index.html` | `tools/etiquettes-web/index.html` | Titre et bandeau : « SC4NNER par TAKATAK » |
@@ -50,6 +52,15 @@ Le moteur `src/` de ce dépôt a de nouveau évolué sans report dans `takatak-v
 
 À reporter dans V1 lors d'une passe dédiée, si le propriétaire le demande.
 
+## Divergence du moteur d'étiquettes (2026-12-08)
+
+Nouvel écart, toujours sans report dans `takatak-v1/src/lib/inventory` (branche `taktak/connaissances-nutritif`, issue #7 module 2) :
+
+- **Tableau de la valeur nutritive généré** : nouveau fichier `src/nutrition-facts.ts` (saisie validée, lignes du tableau bilingue, aucune valeur calculée ni inventée), champ de configuration `nutritionFacts`, genre d'élément placé `nutritionTable` dessiné en traits et textes vectoriels par `nutritionTableElements` (`label-layout.ts`), toujours droit.
+- `labelReadiness` : l'option « Tableau approuvé fourni » n'affiche plus le rappel si des valeurs ont été saisies pour le tableau généré (rappel facultatif, jamais bloquant).
+- `build.mjs` empaquette aussi `src/nutrition-facts.ts` dans `dist/engine/`.
+
+À reporter dans V1 lors d'une passe dédiée, si le propriétaire le demande.
 
 ## Comparaison exacte des sources — 2026-12-14
 

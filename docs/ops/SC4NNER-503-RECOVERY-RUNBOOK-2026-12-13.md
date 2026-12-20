@@ -1,12 +1,28 @@
 # SC4NNER — 503 recovery and production-readiness runbook
 
-Date: 2026-12-13 (Montréal)
+Created 2026-12-13 · Updated 2026-12-20 (Montréal)
 Scope: SC4NNER only. Prepared from current GitHub source and paired Drive checkpoints.
 Status: implementation-ready operator procedure; NOT an executed repair, deployment, migration, or production certification.
 
-## Executive decision
+## Availability check · 20 December 2026
 
-**NO-GO for production acceptance while the public origin returns 503 or the live runtime cannot be identified.** The latest paired checkpoint at 2026-12-13 18:57 EST recorded HTTP 503 on the canonical origin and provisional origin. The 22:17 Drive audit repeats that observation and records that Coolify was not available in an authenticated read-only browser context. The checkpoint does not identify the root cause.
+**Production acceptance remains on hold.** All 15 responses matched their expected HTTP status over ten minutes. The public runtime reports `f52abb719392a34568a09dc55dc0dfc76d02db73`. [The comparison with main](https://github.com/takatakca/SC4NNER/compare/f52abb719392a34568a09dc55dc0dfc76d02db73...d9dea9e3d7ea6cdd0d35ade70d6cb523d3d77764) places it two commits behind `d9dea9e3d7ea6cdd0d35ade70d6cb523d3d77764`.
+
+Anonymous GETs to [sc4nner.takatak.ca](https://sc4nner.takatak.ca/) used no cookies and requested cache revalidation. Each cell shows HTTP status and elapsed milliseconds. Times are request starts in UTC.
+
+| UTC | / | /api/health | /api/release | /api/session | /api/labels |
+|---|---:|---:|---:|---:|---:|
+| 15:19:33 | 200 · 3168 | 200 · 3110 | 200 · 3117 | 200 · 3136 | 401 · 3146 |
+| 15:24:33 | 200 · 3015 | 200 · 2888 | 200 · 2889 | 200 · 2934 | 401 · 2970 |
+| 15:29:33 | 200 · 2774 | 200 · 2731 | 200 · 2713 | 200 · 2735 | 401 · 2737 |
+
+The homepage title identified SC4NNER. Health reported `ok:true` and `database:ready`. Release reported the revision above, account configured and TAKATAK ready. The session was signed out and the labels endpoint correctly refused anonymous access. This sample cannot establish uninterrupted uptime or explain the previous 503.
+
+**Next owner check.** Compare the intended release with the running image digest and revision for each replica and its route. The Node server reads `SOURCE_COMMIT` from the environment. A matching release response alone cannot attest the image or the database engine. Preserve the volume and obtain isolated restore evidence before any approved change. If a 503 recurs, record the path and UTC time and follow Stage 1.
+
+## Historical incident · 13 December 2026
+
+**NO-GO for production acceptance while the public origin returns 503 or the live runtime cannot be identified.** The paired checkpoint at 2026-12-13 18:57 EST recorded HTTP 503 on the canonical origin and provisional origin. The 22:17 Drive audit repeats that observation and records that Coolify was not available in an authenticated read-only browser context. The checkpoint does not identify the root cause.
 
 Do not infer that the 503 is caused by a missing TAKATAK token. The current source has distinct failure paths:
 - The Node process opens the SQLite database during app initialization; startup can fail before the HTTP listener is available.
@@ -16,14 +32,14 @@ Do not infer that the 503 is caused by a missing TAKATAK token. The current sour
 
 A second release gate is unresolved: current implementation and Docker image use SQLite at /app/data/sc4nner.db, while the owner-level deployment requirement calls for PostgreSQL on Coolify. Do not perform a production redeploy or call the project final until the database target and migration/rollback strategy are explicitly approved and implemented. Preserve all existing label data.
 
-## Exact evidence reviewed
+## Evidence reviewed on 13 December
 
 - AGENTS.md: “Only the owner (Matt) merges to main.” It also states: “A green build is not a deployment; a deployment is not a print test.”
 - DEPLOY.md: agents have no independent Coolify access; app is documented on vps1, branch main, with persistent storage sc4nner-data mounted at /app/data. This is historical documentation, not current Coolify readback.
 - server/app.mjs: opens node:sqlite via DatabaseSync, applies SQL migrations from drizzle/, and uses SC4NNER_DB_PATH or the configured default.
 - server.mjs: creates the app before calling listen; therefore a synchronous DB initialization error can prevent the listener from starting.
 - Dockerfile: Node 22 Alpine, build-time typecheck/build/tests, runtime SC4NNER_DB_PATH=/app/data/sc4nner.db, non-root node user, and Docker healthcheck against /api/health.
-- worker.mjs: /api/health executes DB reads; database failure yields HTTP 503. /api/release reports commit, linked account count and bridge readiness.
+- worker.mjs: /api/health executes DB reads; database failure yields HTTP 503. In server/app.mjs, /api/release reports commit, linked account count and bridge readiness.
 - docs/TAKATAK_V1_BRIDGE.md: identity remains TAKATAK V1; SC4NNER stores its own label/session data and the inventory bridge is read-only.
 - src/label-config.ts: label models contain uploaded images and free-canvas geometry; saved user content must be retained during any storage migration.
 - package.json: Node >=22.13; scripts are npm run typecheck, npm run build, npm test.
@@ -34,7 +50,7 @@ A second release gate is unresolved: current implementation and Docker image use
 
 ## Stage 0 — freeze and capture
 
-1. Do not merge PRs #9, #10 or #11 as part of incident diagnosis. Do not merge PR #12; it is a closed, unmerged validation-only candidate.
+1. Keep code integration separate from incident diagnosis. Do not merge PR #12; it is a closed, unmerged validation-only candidate.
 2. Do not change DNS, secrets, environment variables, storage mounts, database files, or production deployment settings until the owner has inspected the current Coolify resource.
 3. Capture current UTC timestamp, public origin, exact HTTP status, response headers, response body (redacting cookies/tokens), and request ID if present.
 4. Record current deployed image/release identifier and last known-good release before any action.
@@ -123,13 +139,11 @@ Expected:
 
 ## Stage 4 — PR integration gate (separate from incident recovery)
 
-As of reviewed state:
-- PR #9: open, unmerged; Knowledge panel + manually supplied bilingual nutrition table.
-- PR #11: open, unmerged; generic CMYK PDF + SVG rectangular cut path; stacked on #9.
-- PR #10: open, unmerged; live-connection documentation and onboarding copy.
-- PR #12: closed, unmerged, draft, VALIDATION ONLY; never merge.
+The December 12 merge plan is historical. Do not replay those merges during incident recovery.
 
-Proposed merge order from docs/ORDRE-FUSION.md remains #9 (merge commit) → retarget #11 to main, run fresh CI, merge #11 → #10 last while retaining every WORKLOG line. This is an owner decision: AGENTS.md reserves main merges to Matt. No PR should be merged merely to try to fix a 503.
+- [#9](https://github.com/takatakca/SC4NNER/pull/9) entered main on December 16 at 20:59 UTC as `917c5b8`. [#10](https://github.com/takatakca/SC4NNER/pull/10) entered main as `d9dea9e`.
+- [#11](https://github.com/takatakca/SC4NNER/pull/11) merged at 21:32 UTC on December 16 into `taktak/connaissances-nutritif`, after #9 had entered main. Its merge commit `3e4e16b` is outside the ancestry of the main revision above. Before claiming print support, Matt should compare the PDF implementation and label-engine tests with #11 and review any missing work separately.
+- #12 is closed and unmerged, for validation only. #16 remains a separate draft. Only Matt merges to main.
 
 ## Stage 5 — scanner and label acceptance
 
@@ -171,12 +185,12 @@ Do not invent printer settings, dimensions, ICC profile or regulatory values.
 
 | Priority | Work | Dependency | Acceptance |
 |---|---|---|---|
-| P0 | Identify root cause of current 503 in Coolify/runtime | Owner opens authenticated Coolify; logs and service view | Cause evidenced; container and route healthy |
+| P0 | Establish cause of historical 503 in Coolify/runtime | Owner opens authenticated Coolify; logs and service view | Cause evidenced; container and route healthy |
 | P0 | Resolve SQLite vs PostgreSQL production requirement | Owner confirms target; migration design and backup | PostgreSQL active; data parity and rollback proven |
 | P0 | Preserve and verify existing label data | Current volume identified; safe backup | Restore rehearsal and count/hash parity |
-| P1 | Restore canonical domain and release identity | P0 runtime recovery | Homepage/health/release stable; exact SHA visible |
+| P1 | Reconcile public runtime with the intended revision | P0 runtime recovery | Homepage/health/release stable; exact SHA visible |
 | P1 | Validate TAKATAK bridge and account isolation | Runtime healthy; both sides deployed | Two distinct identities isolated; logout/relogin works |
-| P1 | Owner-authorized integration of #9 → #11 → #10 | Matt approval; fresh CI | Merge order; all WORKLOG entries retained |
+| P1 | Review #11 against main | Matt reviews print scope | PDF and cut-path behavior verified on intended revision |
 | P1 | Scanner input matrix and hardware test | App available; approved test codes/device | All positive/negative cases pass; no stale success |
 | P2 | Print vendor profile and dieline | Printer identified by owner | Approved ICC, bleed, cut path, BAT |
 | P2 | Production observability and recovery drill | Stable production runtime | Alerting, backup/restore and rollback evidence |
@@ -227,7 +241,7 @@ Record one block per check; never paste secrets or customer data.
 - [ ] PostgreSQL requirement resolved and production engine verified.
 - [ ] Canonical homepage, health, release and session checks pass repeatedly.
 - [ ] TAKATAK bridge readiness and two-account isolation verified.
-- [ ] PR integration order approved and completed by Matt.
+- [ ] Matt reviewed any remaining print integration work from #11.
 - [ ] Scanner matrix automated and physical scanner test documented.
 - [ ] Printer-specific profile/dieline and physical BAT approved.
 - [ ] Rollback and restore drill completed.

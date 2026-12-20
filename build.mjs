@@ -11,6 +11,7 @@ await build({
     "src/label-config.ts",
     "src/label-layout.ts",
     "src/label-pdf.ts",
+    "src/nutrition-facts.ts",
   ],
   outdir: "dist/engine",
   bundle: true,
