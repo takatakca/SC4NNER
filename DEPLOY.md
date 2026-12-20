@@ -2,11 +2,28 @@
 
 Comment SC4NNER tourne sur notre serveur, et ce qui reste à faire. Les agents n'ont pas d'accès propre à Coolify : le propriétaire ouvre la session, ou fait l'étape lui-même.
 
-## État au 2026-11-13 (dernier contrôle de l'extérieur)
+## État au 2026-12-09 (contrôle en direct, navigateur, de l'extérieur)
+
+**La connexion TAKATAK est en service.** Les deux pannes constatées le 2026-11-26 n'existent plus :
+
+| Élément | État le 2026-12-09 | Preuve |
+|---|---|---|
+| Version en ligne | `main` `f52abb7` (PR #8) | `/api/release` : `"commit":"f52abb7…"` |
+| Santé | OK | `/api/health` : `{"ok":true,"database":"ready"}` |
+| Pont TAKATAK | Prêt | `/api/release` : `"takatak":"ready"`, `"account":"configured"`, `"linkedAccounts":3` |
+| Formulaire local (nom d'utilisateur / mot de passe) | Retiré (PR #6) : plus de 503 « Compte non configuré » | La page n'affiche que « Se connecter avec TAKATAK » ; `POST /api/login` n'est plus une route de connexion (401 sans session) |
+| « Se connecter avec TAKATAK » | Redirige vers `https://takatak.ca/login?next=…` (adresse publique) — plus vers `0.0.0.0:3000` | `/auth/start` suivi dans un navigateur : page « Connexion · Sign in — TAKATAK » |
+| Inscription sur takatak.ca | Code envoyé par courriel, ou Google, sans mot de passe (plus de SMS) | Texte de la page de connexion de takatak.ca |
+
+**Pas encore prouvé en direct par cet agent :** le retour complet (connexion → `/auth/callback` → studio → Sauvegarder → déconnexion → reconnexion). Il faut qu'une personne se connecte elle-même (code reçu par courriel ou compte Google) : un agent ne saisit ni code ni identifiant. Les 3 comptes liés montrent que le parcours a déjà abouti pour 3 identités.
+
+**Reste côté propriétaire :** l'essai à deux comptes (étape 9, point 3), la preuve du volume (étape 5, points 3 et 4), les essais d'impression (étape 6), le retrait de l'adresse provisoire et de l'ébauche vps2.
+
+## État au 2026-11-13 (historique — remplacé par l'état ci-dessus)
 
 **En ligne :** `https://sc4nner.takatak.ca` (adresse choisie par le propriétaire). L'adresse provisoire `https://wrvtkwi27yopptbhidsbm3jn.31.220.96.134.sslip.io` répond encore.
 
-**Prochaine étape :** le compte de l'atelier (étape 2). Tant qu'il manque, la connexion répond 503.
+**(Historique.)** Le compte de l'atelier n'existe plus depuis le 2026-11-26 (étape 2).
 
 | Élément | État | Preuve |
 |---|---|---|
@@ -135,3 +152,20 @@ serve la route `POST /api/experiences/sc4nner/inventory` (PR compagnon
 dans takatak-v1) et que les deux apps soient redéployées après fusion
 des deux PR. La variable optionnelle `TAKATAK_SC4NNER_INVENTORY_URL`
 ne sert que si V1 publie le catalogue à une autre adresse.
+
+## 11. Connaissances et tableau nutritif généré (2026-12-08)
+
+Rien à configurer : aucune variable nouvelle, aucune migration (les
+valeurs du tableau sont gardées dans le modèle d'étiquette, comme le
+reste). Après fusion de la PR et **Redeploy** dans Coolify :
+
+1. **Connaissances** : ouvrir le studio, déplier « Connaissances
+   TAKATAK », chercher un mot (ex. « inventaire »). Des références
+   s'affichent avec leur lien source, ou le message « Aucune référence ».
+   Le catalogue public ne couvre pas encore les règles d'étiquetage.
+2. **Tableau nutritif généré** : dans « Mentions alimentaires › Tableau
+   nutritif généré », saisir les valeurs de la fiche nutritionnelle du
+   produit (rien n'est calculé ni inventé). Passer en mode libre,
+   cliquer **Tableau nutritif**, le placer, **Sauvegarder**, puis
+   télécharger le PDF. Faire vérifier format, arrondis et taille des
+   caractères avant la vente : le studio ne certifie rien.

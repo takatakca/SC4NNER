@@ -20,6 +20,13 @@ Le studio a été bâti le 2026-10-20 dans `takatakca/takatak-v1` (PR #218, fusi
 6. **Aperçu et impression** : PDF vectoriel à la taille exacte, sans bandeau « épreuve ».
 7. **Sauvegarde** : jusqu'à 200 modèles par espace, gardés sur le serveur.
 8. **Essai de lecture** : on scanne l'étiquette imprimée, l'app dit si le code lu est le bon.
+9. **Tableau de la valeur nutritive généré** : on saisit les valeurs de sa fiche nutritionnelle ; le studio les met en forme en bilingue, en vectoriel, comme un élément à placer. Rien n'est calculé, arrondi ni inventé ; un champ vide reste vide. Format et arrondis sont à faire vérifier.
+10. **Connaissances TAKATAK** : un panneau de recherche dans le catalogue public TAKATAK, avec la source de chaque référence. Rien n'est recopié dans l'étiquette.
+
+## Ce qui est vérifié (2026-12-08, en local, Node 22)
+
+- Branche `taktak/connaissances-nutritif` : `npm run typecheck`, `npm run build`, `npm test` : 27 tests sur 27, dont 3 nouveaux — le panneau « Connaissances » dans un navigateur simulé (références avec source, provenance étrangère écartée, extrait affiché comme texte, aucun champ d'étiquette touché) ; le tableau de la valeur nutritive généré (valeurs saisies copiées telles quelles, champ vide = vide, valeur non numérique refusée, tableau vectoriel dans sa boîte et au PDF) ; le flux studio complet du tableau (saisie, pose en mode libre, sauvegarde, relecture, PDF).
+- Pas vérifié en ligne : voir `docs/BLOCAGES.md`.
 
 ## Ce qui est vérifié (2026-11-27, en local, Node 24)
 
