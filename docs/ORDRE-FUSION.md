@@ -1,5 +1,7 @@
 # Ordre de fusion proposé — PR #9, #11, #10
 
+> **Archive du 12 décembre.** Ne plus appliquer cet ordre. Les PR #9 et #10 ont rejoint `main`. La PR #11 a rejoint la branche de #9 après son intégration. Voir [la vérification du 20 décembre](ops/SC4NNER-503-RECOVERY-RUNBOOK-2026-12-13.md#stage-4--pr-integration-gate-separate-from-incident-recovery).
+
 Préparé le 2026-12-10 et revérifié le 2026-12-12 vers 14 h (Montréal) par Taktak (Claude, session cloud). **Rien n'est fusionné** : seul Matt fusionne.
 
 ## État relevé à la source (GitHub, 2026-12-12 ; mêmes têtes que le 2026-12-10)
