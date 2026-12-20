@@ -7,11 +7,14 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createBoundedBodyLogger } from "./body-observability.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-// 4,5 Mo : un modèle du studio visuel peut porter plusieurs images
-// téléversées (logo, affiche nutritive, fond, code-barres en image).
-const MAX_BODY_BYTES = 4_500_000;
+// Le provisionnement serveur-à-serveur reste minuscule. Les autres corps
+// JSON peuvent porter des images intégrées au modèle du studio.
+const PROVISION_BODY_BYTES = 4_096;
+const JSON_BODY_BYTES = 4_500_000;
+const logBodyEvent = createBoundedBodyLogger();
 
 /** Ouvre la base et applique les migrations de `drizzle/` une seule fois chacune. */
 export function openDatabase(path) {
@@ -109,21 +112,49 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-function readBody(req) {
+function readBody(req, maxBytes) {
   return new Promise((resolve, reject) => {
-    const chunks = [];
+    let chunks = [];
     let size = 0;
+    let settled = false;
+    const failTooLarge = (observedBytes) => {
+      if (settled) return;
+      settled = true;
+      chunks = [];
+      // Continuer à vider le flux permet au serveur de répondre 413 sans
+      // détruire brutalement la socket ni conserver les octets suivants.
+      req.resume();
+      reject(
+        Object.assign(new Error("request body too large"), {
+          status: 413,
+          code: "BODY_TOO_LARGE",
+          limitBytes: maxBytes,
+          observedBytes,
+        }),
+      );
+    };
     req.on("data", (chunk) => {
+      if (settled) return;
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error("too large"), { status: 413 }));
-        req.destroy();
-        return;
-      }
+      if (size > maxBytes) return failTooLarge(size);
       chunks.push(chunk);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks)));
-    req.on("error", reject);
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks, size));
+    });
+    req.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
+    const declared = req.headers["content-length"];
+    if (typeof declared === "string" && /^\d+$/.test(declared)) {
+      const declaredBytes = Number(declared);
+      if (Number.isSafeInteger(declaredBytes) && declaredBytes > maxBytes)
+        failTooLarge(declaredBytes);
+    }
   });
 }
 
@@ -189,11 +220,14 @@ export function createApp({ dbPath, worker, env = process.env }) {
   };
 
   const server = createServer(async (req, res) => {
+    const requestMethod = req.method || "GET";
+    let requestPath = "/other";
     try {
       const origin = publicOrigin(req);
       if (!origin) return json(res, 400, { error: "Requête invalide." });
       const url = new URL(req.url || "/", origin);
-      const method = req.method || "GET";
+      requestPath = url.pathname;
+      const method = requestMethod;
 
       if (url.pathname === "/api/release" && method === "GET") {
         // État réel des comptes : « account » est configuré dès qu'au
@@ -230,7 +264,11 @@ export function createApp({ dbPath, worker, env = process.env }) {
         headers.set(name, Array.isArray(value) ? value.join(", ") : value);
       }
       const hasBody = method !== "GET" && method !== "HEAD";
-      const body = hasBody ? await readBody(req) : undefined;
+      const maxBodyBytes =
+        method === "POST" && url.pathname === "/api/provision"
+          ? PROVISION_BODY_BYTES
+          : JSON_BODY_BYTES;
+      const body = hasBody ? await readBody(req, maxBodyBytes) : undefined;
       const response = await worker.fetch(
         new Request(url, { method, headers, body }),
         workerEnv,
@@ -244,8 +282,17 @@ export function createApp({ dbPath, worker, env = process.env }) {
       res.writeHead(response.status, out);
       res.end(Buffer.from(await response.arrayBuffer()));
     } catch (error) {
-      if (error?.status === 413)
-        return json(res, 413, { error: "Fichier trop volumineux." });
+      if (error?.status === 413) {
+        logBodyEvent({
+          method: requestMethod,
+          path: requestPath,
+          status: 413,
+          reason: error?.code,
+          limitBytes: error?.limitBytes,
+          observedBytes: error?.observedBytes,
+        });
+        return json(res, 413, { error: "Requête trop volumineuse." });
+      }
       console.error("[sc4nner] requête en échec", error?.name);
       if (!res.headersSent)
         json(res, 500, { error: "Action impossible. Réessayez." });

@@ -212,6 +212,43 @@ test("provision : jeton requis, validation, idempotence, release fidèle", async
   }
 });
 
+test("provision concurrent : une seule création vraie et une seule ligne", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sc4nner-"));
+  const { app, call } = await start(join(dir, "concurrent.db"), bridgeEnv);
+  try {
+    const auth = { Authorization: `Bearer ${TOKEN}` };
+    const payload = {
+      masterIdentityId: "identite-test-concurrent",
+      email: "concurrent@example.com",
+      displayName: "Concurrent",
+    };
+    const [left, right] = await Promise.all([
+      call("/api/provision", { body: payload, headers: auth }),
+      call("/api/provision", { body: payload, headers: auth }),
+    ]);
+    assert.equal(left.status, 200);
+    assert.equal(right.status, 200);
+    const [a, b] = await Promise.all([left.json(), right.json()]);
+    assert.deepEqual([a.created, b.created].sort(), [false, true]);
+    const release = await (await call("/api/release")).json();
+    assert.equal(release.linkedAccounts, 1);
+
+    const updated = await call("/api/provision", {
+      body: { ...payload, email: "concurrent2@example.com" },
+      headers: auth,
+    });
+    assert.equal(updated.status, 200);
+    assert.equal((await updated.json()).created, false);
+    assert.equal(
+      (await (await call("/api/release")).json()).linkedAccounts,
+      1,
+    );
+  } finally {
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("flux complet : le courriel échangé alimente le lien ; chaque session affiche SON courriel", async () => {
   const dir = mkdtempSync(join(tmpdir(), "sc4nner-"));
   const v1 = fakeV1(v1Session("identite-test-aaa", "Testeur A", "a@example.com"));
