@@ -1,3 +1,4 @@
+2026-12-25 | Claude Sonnet 5.6 lane C2 | claude/sc4nner-image-signature → PR | done, à relire | issue #15, images : base64 strict + signature PNG/JPEG ; dimensions/pixels non traités ; non reporté dans V1 | fusion par Matt, puis déploiement Coolify (propriétaire)
 2026-12-20 | Codex | PR #16 | rapprochement avec #14 | conserver les historiques, les notes de reprise et le traitement POST déjà revu | confirmer la CI du rapprochement avant fusion puis vérifier la version servie
 
 2026-12-20 | Codex | codex/sc4nner-503-recovery-runbook-20261213 → PR #14 | rapprochement terminé | Historiques conservés, disponibilité et écart de version documentés, ordre de fusion actualisé | Revue Matt et vérification de l’image déployée avant certification.

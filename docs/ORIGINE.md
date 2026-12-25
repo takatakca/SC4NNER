@@ -72,3 +72,7 @@ Une relecture directe des blobs GitHub confirme que la divergence est toujours p
 | `src/validation.ts` / `src/lib/inventory/validation.ts` | `1e1cfd7f6fc115f750be6d7632c4c08b8f4ffeaf` | `3ce16294ea04d55fda6acc6ba4979ebeea1fa189` | 91 / 93 | Non |
 
 Les SHA sont les blobs des fichiers lus sur les branches `main` respectives le 2026-12-14. Avant toute modification d'un comportement partagé, comparer les implémentations et les tests réels; ne pas recopier automatiquement les fichiers. Cette note n'autorise aucune modification du dépôt TAKATAK V1.
+
+## Images d'étiquette (2026-12-25)
+
+`src/label-config.ts` exige un base64 bien formé et une signature PNG ou JPEG (issue #15). Non reporté dans V1.

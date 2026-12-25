@@ -185,6 +185,20 @@ export function defaultLabelConfig(brand = ""): LabelConfig {
     elements: [],
   };
 }
+const DATA_IMAGE = /^data:image\/(?:png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/;
+const PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
+const JPEG_SIGNATURE = "\xff\xd8\xff";
+/**
+ * Base64 bien formé ET signature binaire PNG ou JPEG. Le type annoncé n'a pas
+ * à correspondre à la signature : le navigateur le déduit du nom du fichier,
+ * et une image déjà enregistrée ne doit pas devenir illisible.
+ */
+function isImageDataUrl(value: string): boolean {
+  const data = DATA_IMAGE.exec(value)?.[1];
+  if (!data || data.length % 4 !== 0) return false;
+  const head = atob(data.slice(0, 12));
+  return head.startsWith(PNG_SIGNATURE) || head.startsWith(JPEG_SIGNATURE);
+}
 export function labelConfigInput(value: unknown): LabelConfig {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new ServiceError(
@@ -281,7 +295,7 @@ export function labelConfigInput(value: unknown): LabelConfig {
   if (
     typeof logo !== "string" ||
     logo.length > 450000 ||
-    (logo && !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(logo))
+    (logo && !isImageDataUrl(logo))
   )
     throw new ServiceError(
       "invalid_input",
@@ -362,7 +376,7 @@ export function labelConfigInput(value: unknown): LabelConfig {
   if (
     typeof image !== "string" ||
     image.length > 450000 ||
-    (image && !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(image))
+    (image && !isImageDataUrl(image))
   )
     throw new ServiceError(
       "invalid_input",
@@ -426,7 +440,6 @@ export function labelConfigInput(value: unknown): LabelConfig {
   return result;
 }
 const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
-const DATA_IMAGE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 function placedColour(value: unknown, name: string): string {
   if (typeof value !== "string" || (value !== "" && !HEX_COLOUR.test(value)))
     throw new ServiceError(
@@ -439,7 +452,7 @@ function placedImage(value: unknown, message: string): string {
   if (
     typeof value !== "string" ||
     value.length > 450000 ||
-    (value !== "" && !DATA_IMAGE.test(value))
+    (value !== "" && !isImageDataUrl(value))
   )
     throw new ServiceError("invalid_input", message);
   return value;

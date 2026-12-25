@@ -271,3 +271,29 @@ test("tableau nutritif généré : valeurs saisies telles quelles, vide reste vi
   const pdf = await labelPdf(scene, "roll", 1);
   assert.equal(new TextDecoder().decode(pdf.slice(0, 4)), "%PDF");
 });
+
+test("images : base64 strict et signature PNG/JPEG exigés", () => {
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ";
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]).toString("base64");
+  const save = (logoImage) =>
+    labelConfigInput({ ...defaultLabelConfig(), logoImage }).logoImage;
+  for (const ok of [
+    `data:image/png;base64,${png}`,
+    `data:image/jpeg;base64,${jpeg}`,
+    `data:image/png;base64,${jpeg}`,
+  ])
+    assert.equal(save(ok), ok);
+  const html = Buffer.from("<html><script>1</script>").toString("base64");
+  for (const bad of [
+    `data:image/png;base64,${html}`,
+    "data:image/png;base64,====",
+    `data:image/png;base64,${png.slice(0, 8)}=${png.slice(9)}`,
+    `data:image/png;base64,${png}A`,
+  ]) {
+    assert.throws(() => save(bad), /PNG\/JPEG/);
+    for (const field of ["nutritionImage", "backgroundImage"])
+      assert.throws(() =>
+        labelConfigInput({ ...defaultLabelConfig(), [field]: bad }),
+      );
+  }
+});
