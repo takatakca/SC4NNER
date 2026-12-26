@@ -99,3 +99,52 @@ test("images : limites de taille et chaque emplacement contrôlé", async () => 
   assert.equal(await ok("", { elements: big.slice(0, 4) }), true);
   assert.equal(await ok("", { elements: big }), false);
 });
+
+function indexed(w, h, depth, entries, rows, interlace = 0) {
+  const data = deflateSync(Buffer.from(rows));
+  return file(header(w, h, depth, 3, interlace), chunk("PLTE", Buffer.alloc(entries * 3)),
+    chunk("IDAT", data.subarray(0, 3)), chunk("IDAT", data.subarray(3)), chunk("IEND"));
+}
+
+test("palette PNG — seuls les pixels utiles doivent référencer une couleur existante", async () => {
+  for (const depth of [1, 2, 4, 8]) {
+    const padding = (1 << (8 - depth)) - 1;
+    assert.equal(await ok(indexed(1, 1, depth, 1, [0, padding])), true);
+    assert.equal(await ok(indexed(1, 1, depth, 1, [0, padding + 1])), false);
+  }
+  assert.equal(await ok(indexed(3, 1, 2, 3, [0, 0b00011011])), true);
+  assert.equal(await ok(indexed(3, 1, 2, 3, [0, 0b00011100])), false);
+  assert.equal(await ok(indexed(1, 1, 1, 3, [0, 0])), false);
+  assert.equal(await ok(indexed(1, 1, 8, 256, [0, 255])), true);
+});
+
+test("palette PNG — contrôler les indices après reconstruction des cinq filtres", async () => {
+  for (const filter of [0, 1, 2, 3, 4]) {
+    // Ligne précédente [1, 1]. Cible [1, 0] puis [1, 2], palette de deux couleurs.
+    const first = [1, 1, 0, 1, 0][filter];
+    const prediction = filter === 0 ? 0 : 1;
+    const image = (last) => indexed(2, 2, 8, 2, [0, 1, 1, filter, first, last - prediction]);
+    assert.equal(await ok(image(0)), true, String(filter));
+    assert.equal(await ok(image(2)), false, String(filter));
+  }
+});
+
+test("palette PNG — Adam7 recommence chaque passe sans ligne précédente", async () => {
+  // 2×2, trois passes non vides de largeurs 1, 1, 2.
+  const image = (last) => indexed(2, 2, 8, 2, [0, 1, 2, 1, 1, 1, last], 1);
+  assert.equal(await ok(image(255)), true);
+  assert.equal(await ok(image(1)), false);
+});
+
+test("palette PNG — vérifier le dernier pixel au-delà du premier bloc décompressé", async () => {
+  const rows = Buffer.alloc(301 * 200);
+  rows[rows.length - 1] = 2;
+  assert.equal(await ok(indexed(300, 200, 8, 2, rows)), false);
+});
+
+test("palette PNG — Paeth peut choisir le voisin supérieur gauche", async () => {
+  // [2, 3] au-dessus de [1, x]. À droite, Paeth prédit 2.
+  const image = (delta) => indexed(2, 2, 8, 4, [0, 2, 3, 4, 255, delta]);
+  assert.equal(await ok(image(254)), true);
+  assert.equal(await ok(image(2)), false);
+});

@@ -7,7 +7,7 @@ import { decodeJpeg } from "@jimp/jpeg-js";
  * enregistrée doit rester lisible.
  *
  * PNG : Base64 canonique, ordre et CRC des blocs, IEND final, puis
- * décompression complète avec taille exacte et filtre de chaque ligne.
+ * décompression complète, contrôle des filtres et des index de palette.
  * JPEG : marqueur de fin présent, puis décodage strict des pixels.
  * Le type annoncé n'a pas à correspondre à la signature (voir label-config).
  */
@@ -49,13 +49,13 @@ function fromDataUrl(dataUrl: string): Uint8Array<ArrayBuffer> | null {
   }
 }
 
-/** Lignes attendues après décompression : [nombre, octets par ligne]. */
+type Pass = [rows: number, bytes: number, width: number];
 function scanlines(
   width: number,
   height: number,
   bits: number,
   interlace: number,
-): [number, number][] {
+): Pass[] {
   const passes = interlace
     ? [
         [0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4],
@@ -63,23 +63,64 @@ function scanlines(
       ]
     : [[0, 0, 1, 1]];
   return passes
-    .map(([x, y, dx, dy]): [number, number] => {
+    .map(([x, y, dx, dy]): Pass => {
       const w = Math.ceil((width - x) / dx);
       const h = Math.ceil((height - y) / dy);
-      return w > 0 && h > 0 ? [h, Math.ceil((w * bits) / 8)] : [0, 0];
+      return w > 0 && h > 0 ? [h, Math.ceil((w * bits) / 8), w] : [0, 0, 0];
     })
     .filter(([rows]) => rows > 0);
 }
 
-/** Décompresse sans conserver les pixels : taille exacte et filtres valides. */
+function paeth(a: number, b: number, c: number): number {
+  const p = a + b - c;
+  const da = Math.abs(p - a), db = Math.abs(p - b), dc = Math.abs(p - c);
+  return da <= db && da <= dc ? a : db <= dc ? b : c;
+}
+
+/** En mode indexé, les filtres portent sur les octets, même à 1, 2 ou 4 bits. */
+function paletteRowValid(
+  bytes: Uint8Array,
+  previous: Uint8Array,
+  filter: number,
+  width: number,
+  depth: number,
+  entries: number,
+): boolean {
+  const mask = (1 << depth) - 1;
+  let pixel = 0;
+  for (let x = 0; x < bytes.length; x++) {
+    const a = x ? bytes[x - 1] : 0;
+    const b = previous[x];
+    const c = x ? previous[x - 1] : 0;
+    let prediction = 0;
+    if (filter === 1) prediction = a;
+    if (filter === 2) prediction = b;
+    if (filter === 3) prediction = (a + b) >>> 1;
+    if (filter === 4) prediction = paeth(a, b, c);
+    bytes[x] = (bytes[x] + prediction) & 255;
+    // Le dernier octet peut contenir des bits de remplissage.
+    for (let shift = 8 - depth; shift >= 0 && pixel < width; shift -= depth, pixel++) {
+      if (((bytes[x] >>> shift) & mask) >= entries) return false;
+    }
+  }
+  return true;
+}
+
+/** Deux lignes au plus pour les palettes partielles, aucune pour les autres images. */
 async function inflatesTo(
   compressed: Uint8Array<ArrayBuffer>[],
-  lines: [number, number][],
+  lines: Pass[],
+  depth: number,
+  entries: number,
 ): Promise<boolean> {
   const reader = new Blob(compressed)
     .stream()
     .pipeThrough(new DecompressionStream("deflate"))
     .getReader();
+  const checkIndices = entries > 0 && entries < (1 << depth);
+  let current = new Uint8Array(0);
+  let previous = new Uint8Array(0);
+  let filter = 0;
   let pass = 0;
   let row = 0;
   let left = 0; // octets restants dans la ligne courante
@@ -95,13 +136,26 @@ async function inflatesTo(
             return false;
           }
           left = lines[pass][1];
-          i += 1;
+          filter = value[i++];
+          if (checkIndices && row === 0) {
+            current = new Uint8Array(left);
+            previous = new Uint8Array(left);
+          }
           continue;
         }
         const step = Math.min(left, value.length - i);
+        if (checkIndices) current.set(value.subarray(i, i + step), current.length - left);
         left -= step;
         i += step;
-        if (left === 0 && ++row === lines[pass][0]) {
+        if (left !== 0) continue;
+        if (checkIndices) {
+          if (!paletteRowValid(current, previous, filter, lines[pass][2], depth, entries)) {
+            await reader.cancel();
+            return false;
+          }
+          [current, previous] = [previous, current];
+        }
+        if (++row === lines[pass][0]) {
           pass += 1;
           row = 0;
         }
@@ -128,7 +182,7 @@ async function checkPng(b: Uint8Array<ArrayBuffer>): Promise<number | null> {
   let depth = 0;
   let color = 0;
   let interlace = 0;
-  let palette = false;
+  let palette = 0;
   let dataEnded = false;
   const data: Uint8Array<ArrayBuffer>[] = [];
   for (let i = 8; i + 12 <= b.length; ) {
@@ -152,7 +206,8 @@ async function checkPng(b: Uint8Array<ArrayBuffer>): Promise<number | null> {
     } else if (type === "PLTE") {
       if (palette || data.length || !length || length % 3 || length > 768)
         return null;
-      palette = true;
+      palette = length / 3;
+      if (color === 3 && palette > (1 << depth)) return null;
     } else if (type === "IDAT") {
       if (dataEnded || (color === 3 && !palette)) return null;
       data.push(b.slice(i + 8, end - 4));
@@ -160,7 +215,7 @@ async function checkPng(b: Uint8Array<ArrayBuffer>): Promise<number | null> {
       if (length || end !== b.length || !data.some((part) => part.length))
         return null;
       const lines = scanlines(width, height, depth * CHANNELS[color], interlace);
-      return (await inflatesTo(data, lines)) ? width * height : null;
+      return (await inflatesTo(data, lines, depth, color === 3 ? palette : 0)) ? width * height : null;
     } else if (type[0] === type[0].toUpperCase()) {
       return null; // bloc critique inconnu
     }
