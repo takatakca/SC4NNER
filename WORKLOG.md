@@ -1,3 +1,4 @@
+2026-12-26 | Claude C6 | claude/c6-image-dimensions → PR | done, à relire | issue #15 : dimensions des images (12 000 px/côté, 12 MP) refusées à l’enregistrement ; aucun décodage de pixels ; non reporté dans V1 ; 37/37 en local | fusion par Matt, puis déploiement Coolify (propriétaire)
 2026-12-25 | Claude Sonnet 5.6 lane C2 | claude/sc4nner-image-signature → PR | done, à relire | issue #15, images : base64 strict + signature PNG/JPEG ; dimensions/pixels non traités ; non reporté dans V1 | fusion par Matt, puis déploiement Coolify (propriétaire)
 2026-12-20 | Codex | PR #16 | rapprochement avec #14 | conserver les historiques, les notes de reprise et le traitement POST déjà revu | confirmer la CI du rapprochement avant fusion puis vérifier la version servie
 

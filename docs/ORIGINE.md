@@ -76,3 +76,5 @@ Les SHA sont les blobs des fichiers lus sur les branches `main` respectives le 2
 ## Images d'étiquette (2026-12-25)
 
 `src/label-config.ts` exige un base64 bien formé et une signature PNG ou JPEG (issue #15). Non reporté dans V1.
+
+- 2026-12-26 — SC4NNER seulement : `src/image-limits.ts` borne les dimensions des images à l’enregistrement (issue #15). Non reporté dans takatak-v1.
