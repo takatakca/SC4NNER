@@ -1,7 +1,7 @@
 import html from "./index.html";
 import client from "./dist/client.js";
 import { labelConfigInput } from "./src/label-config.ts";
-import { imageSizesAllowed } from "./src/image-limits.ts";
+import { imagesAllowed } from "./src/image-check.ts";
 import { normalizeGtin } from "./src/validation.ts";
 import { createBoundedBodyLogger } from "./server/body-observability.mjs";
 const encoder = new TextEncoder();
@@ -641,11 +641,11 @@ export default {
         } catch {
           return response({ error: "Configuration invalide." }, 400);
         }
-        if (!imageSizesAllowed(body.payload.config))
+        if (!(await imagesAllowed(body.payload.config)))
           return response(
             {
               error:
-                "Image illisible ou trop grande (12 000 px par côté et 12 mégapixels au maximum).",
+                "Image endommagée, illisible ou trop grande (12 000 px par côté, 12 mégapixels par image, 48 au total).",
             },
             400,
           );
