@@ -76,3 +76,11 @@ Les SHA sont les blobs des fichiers lus sur les branches `main` respectives le 2
 ## Images d'étiquette (2026-12-25)
 
 `src/label-config.ts` exige un base64 bien formé et une signature PNG ou JPEG (issue #15). Non reporté dans V1.
+
+- 2026-12-26 — SC4NNER seulement : `src/image-check.ts` valide et décode les images à l’enregistrement (issue #15). Non reporté dans takatak-v1.
+
+## 26 décembre 2026 — SC4NNER #15 / #19 — ChatGPT Astra
+
+Le contrôle des index de palette PNG à l’enregistrement est propre à SC4NNER.
+Les tests couvrent les pixels compactés, les cinq filtres et les passes Adam7.
+Aucun report ni contrôle de parité dans V1 pendant cette intervention.

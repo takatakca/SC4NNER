@@ -448,6 +448,20 @@ test("vérifications facultatives : sauvegarde jamais bloquée, contournement di
       (await call("/api/labels", { body: gif, cookie: admin })).status,
       400,
     );
+    // Dimensions excessives : refus avant toute écriture (issue #15).
+    const header = Buffer.from(TINY_PNG.split(",")[1], "base64");
+    header.writeUInt32BE(20000, 16);
+    const huge = structuredClone(label);
+    huge.payload.config.logoImage = `data:image/png;base64,${header.toString("base64")}`;
+    const count = async () =>
+      (await (await call("/api/labels", { cookie: admin })).json()).labels
+        .length;
+    const before = await count();
+    assert.equal(
+      (await call("/api/labels", { body: huge, cookie: admin })).status,
+      400,
+    );
+    assert.equal(await count(), before);
     const png = structuredClone(label);
     png.payload.config.logoImage = TINY_PNG;
     png.payload.config.honeyPreset = true;
