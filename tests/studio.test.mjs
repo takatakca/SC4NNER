@@ -201,6 +201,25 @@ test("complete form flow: session, server save, reload, vector PDF and scanner",
   d.querySelector("#scan").value = "AISSA";
   d.querySelector("#scan").dispatchEvent(new w.Event("input"));
   assert.match(d.querySelector("#scan-result").textContent, /correspondante/);
+  // Lecteur clavier : chaque lecture finit par Entrée ; la suivante doit
+  // remplacer la précédente et non s'y ajouter (issue #13).
+  const field = d.querySelector("#scan");
+  const scannerTypes = (code) => {
+    field.setRangeText(code, field.selectionStart, field.selectionEnd, "end");
+    field.dispatchEvent(new w.Event("input"));
+  };
+  const enter = () =>
+    field.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" }));
+  field.value = "";
+  for (const code of ["AISSA", "AISSA", "AUTRE", "AISSA"]) {
+    scannerTypes(code);
+    enter();
+    assert.equal(field.value, code);
+    assert.match(
+      d.querySelector("#scan-result").textContent,
+      code === "AISSA" ? /correspondante/ : /En attente/,
+    );
+  }
   dom.window.close();
   dom = create();
   w = dom.window;

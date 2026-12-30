@@ -569,6 +569,13 @@ $("scan").oninput = () => {
     ? "Lecture correspondante au produit."
     : "En attente d’un code correspondant.";
 };
+// Un lecteur clavier termine chaque code par Entrée : sélectionner le champ
+// pour que la lecture suivante remplace la précédente au lieu de s'y ajouter.
+$("scan").onkeydown = (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  $("scan").select();
+};
 /** Lit un fichier image téléversé : PNG/JPEG de 300 Ko maximum, avec ses proportions. */
 async function readImageFile(
   file: File,
