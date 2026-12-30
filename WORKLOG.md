@@ -1,3 +1,5 @@
+2026-12-26 | ChatGPT Astra | claude/c6-image-dimensions → PR #19 | done | #15 index de palette PNG à l’enregistrement, SC4NNER seulement, sans report V1 | revue et fusion par Matt
+2026-12-26 | Claude C6 | claude/c6-image-dimensions → PR #19 | done, à relire | issue #15 : images contrôlées à l’enregistrement (dimensions, blocs et CRC PNG, décompression PNG, décodage JPEG strict avec @jimp/jpeg-js 2.3.0) ; 48 MP au total ; non reporté dans V1 ; 39/39 en local | fusion par Matt, puis déploiement Coolify (propriétaire)
 2026-12-25 | Claude Sonnet 5.6 lane C2 | claude/sc4nner-image-signature → PR | done, à relire | issue #15, images : base64 strict + signature PNG/JPEG ; dimensions/pixels non traités ; non reporté dans V1 | fusion par Matt, puis déploiement Coolify (propriétaire)
 2026-12-20 | Codex | PR #16 | rapprochement avec #14 | conserver les historiques, les notes de reprise et le traitement POST déjà revu | confirmer la CI du rapprochement avant fusion puis vérifier la version servie
 
