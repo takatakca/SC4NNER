@@ -1,4 +1,4 @@
-2026-12-31 | Codex 812db71c | codex/sc4nner-clover-read-812db71c | revue Taktak requise | #13 code et SKU Clover, UPC/EAN, typecheck et build réussis, 48/48 tests locaux | essai matériel et autorisation de fusion à obtenir
+2026-12-31 | Codex 812db71c | codex/sc4nner-clover-read-812db71c | revue Taktak requise | #13 code et SKU Clover, UPC/EAN et invalidation de la lecture après changement de produit, typecheck et build réussis, 48/48 tests locaux | essai matériel et autorisation de fusion à obtenir
 2026-12-30 | Claude (cloud) | claude/parse5-20261230 (sans PR) | done, non déployé | parse5 8.1.1 (dépendance de test), verrou seulement ; npm audit 0 ; typecheck, build, 44 tests verts | revue puis fusion par Matt
 2026-12-26 | Claude C6 | claude/c6-scan-suffix → PR | done, à relire | issue #13 : une 2e lecture au scanner (suffixe Entrée) s’ajoutait à la 1re ; reproduit par test puis corrigé ; aucun essai avec un vrai scanner | fusion par Matt ; recette matérielle (propriétaire)
 2026-12-26 | ChatGPT Astra | claude/c6-image-dimensions → PR #19 | done | #15 index de palette PNG à l’enregistrement, SC4NNER seulement, sans report V1 | revue et fusion par Matt

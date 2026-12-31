@@ -220,6 +220,24 @@ test("complete form flow: session, server save, reload, vector PDF and scanner",
       code === "AISSA" ? /correspondante/ : /En attente/,
     );
   }
+  // A previous match is not evidence for an edited or newly loaded label.
+  const result = d.querySelector("#scan-result");
+  for (const id of ["sku", "gtin"]) {
+    const control = d.querySelector("#" + id);
+    const old = control.value;
+    control.value = id === "sku" ? "AUTRE" : "036000291452";
+    control.dispatchEvent(new w.Event("input", { bubbles: true }));
+    assert.equal(field.value, "");
+    assert.doesNotMatch(result.textContent, /correspondante/);
+    control.value = old;
+    control.dispatchEvent(new w.Event("input", { bubbles: true }));
+    scannerTypes("AISSA");
+    enter();
+    assert.match(result.textContent, /correspondante/);
+  }
+  d.querySelector("#new").click();
+  assert.equal(field.value, "");
+  assert.doesNotMatch(result.textContent, /correspondante/);
   dom.window.close();
   dom = create();
   w = dom.window;

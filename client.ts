@@ -419,6 +419,7 @@ $("inventory-use").onclick = () => {
   $("ingredientsFr").value = found.ingredients;
   $("size").value = found.size;
   $("sku").value = found.sku;
+  clearScan();
   $("gtin").value = found.gtin ?? "";
   inventoryLink = {
     productId: found.id,
@@ -445,6 +446,7 @@ $("inventory-use").onclick = () => {
 };
 $("editor").addEventListener("input", (event) => {
   const target = event.target as HTMLInputElement;
+  if (target.id === "sku" || target.id === "gtin") clearScan();
   if (
     inventoryLink &&
     ((target.id === "sku" &&
@@ -518,6 +520,7 @@ $("saved").onchange = () => {
   if (!r) return;
   current = r;
   selectedEl = null;
+  clearScan();
   config = readLabelConfig(r.payload.config, "MIEL AISSA");
   inventoryLink = r.payload.inventory ?? null;
   configToForm();
@@ -527,6 +530,7 @@ $("saved").onchange = () => {
   void preview();
 };
 $("new").onclick = () => {
+  clearScan();
   current = null;
   selectedEl = null;
   config = mielAissaLabelConfig();
@@ -564,6 +568,10 @@ $("pdf").onclick = async () => {
     $("messages").textContent = errorMessage(e);
   }
 };
+function clearScan() {
+  $("scan").value = "";
+  $("scan-result").textContent = "";
+}
 $("scan").oninput = () => {
   $("scan-result").textContent = barcodeMatchesScan(product(), $("scan").value)
     ? "Lecture correspondante au produit."
