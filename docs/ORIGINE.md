@@ -84,3 +84,10 @@ Les SHA sont les blobs des fichiers lus sur les branches `main` respectives le 2
 Le contrôle des index de palette PNG à l’enregistrement est propre à SC4NNER.
 Les tests couvrent les pixels compactés, les cinq filtres et les passes Adam7.
 Aucun report ni contrôle de parité dans V1 pendant cette intervention.
+
+### 2026-12-31 — SC4NNER #13
+
+La lecture SC4NNER distingue les champs texte [code et sku de Clover](https://docs.clover.com/dev/reference/inventorycreateitem).
+Le SKU interne accepte les lettres ASCII sans distinction de casse, les chiffres, les espaces et les traits d’union. Aucun zéro ne lui est ajouté.
+Le code produit accepte UPC-A et EAN-13 après contrôle de la longueur et du chiffre de contrôle. La lecture ignore les espaces et fins de ligne en bordure. Elle conserve les séparateurs internes.
+Cette évolution reste limitée à SC4NNER. Le dépôt V1 est inchangé. Les essais locaux utilisent le code de test existant. La lecture avec un appareil physique et la connexion à un catalogue marchand restent à confirmer.

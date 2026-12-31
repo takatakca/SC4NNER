@@ -1,3 +1,4 @@
+import { gtinCheckDigit } from "./barcodes";
 import { ServiceError } from "./service-error";
 import {
   emptyNutritionFacts,
@@ -569,14 +570,28 @@ export function barcodeMatchesScan(
   product: Pick<LabelProduct, "sku" | "gtin">,
   scanned: string,
 ): boolean {
-  const code = scanned.trim();
-  return (
-    code.toUpperCase() === product.sku.toUpperCase() ||
-    (!!product.gtin &&
-      /^\d{12,13}$/.test(code) &&
-      code.padStart(13, "0") === product.gtin.padStart(13, "0"))
-  );
+  return matchesCloverItem({ sku: product.sku, code: product.gtin }, scanned);
 }
+
+// Clover inventory exposes separate string fields. Never coerce a number
+// into a barcode: its leading zeroes may already have been lost.
+export function matchesCloverItem(
+  item: { sku?: unknown; code?: unknown },
+  scanned: string,
+): boolean {
+  const value = scanned.trim();
+  if (!value) return false;
+  // Internal SKU policy is independent of the GS1 check digit.
+  if (typeof item.sku === "string" && /^[A-Za-z0-9 -]{1,40}$/.test(value)
+      && /^[A-Za-z0-9 -]{1,40}$/.test(item.sku)
+      && value.toUpperCase() === item.sku.toUpperCase()) return true;
+  const gtin = item.code;
+  return typeof gtin === "string" && /^\d{12,13}$/.test(gtin)
+    && /^\d{12,13}$/.test(value)
+    && value.padStart(13, "0") === gtin.padStart(13, "0")
+    && gtinCheckDigit(value.slice(0, -1)) === Number(value.at(-1));
+}
+
 /**
  * Points à vérifier (facultatif). Depuis l'ordre du propriétaire du
  * 2026-11-27, cette liste est un rappel seulement : elle ne bloque ni la
